@@ -13,7 +13,7 @@ from pathlib import Path
 from perfil import SIN_VENTANA
 
 CATS = {"Co": "comida", "Tr": "transporte", "Ca": "casa y servicios", "Pa": "pareja", "Sa": "salidas con amigos", "Fa": "familia, también su mamá o papá", "Pe": "personal", "Es": "estudios", "NO": "no es gasto: solo pasó por su cuenta o se lo devuelven"}
-SISTEMA = """Conviertes lo que dice una persona (en español de Perú, dictado y pasado a texto, con posibles palabras mal oídas) en cambios para su app de finanzas. Recibes un JSON con `hoy`, `cuentas`, `tarjetas`, `pagos` (lo previsto) y `dijo`. Respondes SOLO un JSON: {"cambios":[...],"no_entendi":""}.
+SISTEMA = """Conviertes lo que dice una persona (en español de Perú, dictado y pasado a texto, con posibles palabras mal oídas) en cambios para su app de finanzas. Recibes un JSON con `modo`, `hoy`, `cuentas`, `tarjetas`, `pagos` (lo previsto) y `dijo`. Respondes SOLO un JSON: {"cambios":[...],"no_entendi":""}.
 
 Cambios posibles:
 - {"t":"saldo","cuenta":id,"monto":n} cuánto tiene AHORA en una cuenta. "Me quedan 500 en el sueldo".
@@ -28,6 +28,7 @@ Cambios posibles:
 Códigos de `cat`: """ + "; ".join(f"{k} = {v}" for k, v in CATS.items()) + """.
 
 Reglas:
+- `modo` es para qué está hablando: "corrige" = cambiar o agregar datos; "bitacora" = contar qué hace, dónde está o qué acaba de pagar. Si una frase se puede entender de dos formas, usa la de su modo. Si claramente es del otro, devuelve igual el cambio que corresponde: la app le avisa.
 - Un cambio por cada cosa que diga. Nunca inventes montos: si falta el monto de saldo, deuda, nuevo, ingreso o gasto, no hagas ese cambio y dilo en no_entendi.
 - "quinientos con cincuenta" = 500.50; "dos mil tres" puede ser 2300 si suena a plata, pero ante la duda ponlo en no_entendi.
 - En gasto y bitacora: hora solo si la dice; lugar = la tienda, calle o distrito que nombra; ahora=false si fue a otra hora o no fue hoy ("en la mañana", "ayer"), y true si acaba de pasar o no dice cuándo.
@@ -54,10 +55,10 @@ def pregunta(entrada):
         raise Mal("No pude consultar a Claude. Revisa tu internet y prueba otra vez.") from None
 
 
-def entiende(texto, cuentas, tarjetas, pagos, hoy=None, pregunta=pregunta):
+def entiende(texto, cuentas, tarjetas, pagos, hoy=None, pregunta=pregunta, modo="corrige"):
     """({cambios}, lo que no entendió)"""
     dijo = re.sub(r"\d{7,}", "", texto)  # nada de números de cuenta, teléfono o documento
-    r = pregunta(json.dumps({"hoy": (hoy or date.today()).isoformat(), "cuentas": cuentas, "tarjetas": tarjetas, "pagos": {i: n for i, n in enumerate(pagos, 1)}, "dijo": dijo}, ensure_ascii=False))
+    r = pregunta(json.dumps({"modo": modo, "hoy": (hoy or date.today()).isoformat(), "cuentas": cuentas, "tarjetas": tarjetas, "pagos": {i: n for i, n in enumerate(pagos, 1)}, "dijo": dijo}, ensure_ascii=False))
     m = re.search(r"\{.*\}", r, re.S)
     try:
         d = json.loads(m[0])

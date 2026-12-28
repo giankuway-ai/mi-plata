@@ -79,7 +79,7 @@ def oye(d):
 
     def dicta(p):
         time.sleep(1)
-        return {"texto": DICE} if "b64" in p else real(p, entiende=lambda *a: (dicho, ""))
+        return {"texto": DICE} if "b64" in p else real(p, entiende=lambda *a, **k: (dicho, ""))
     d.dicta = dicta
 
 
@@ -127,9 +127,9 @@ def entra(nav, U, vp, escala, calma=False):
 
 FONDO, CAJA, VERDE = "#0d1117", "#12161c", "#7fd9b0"
 DICE = "En Yape me quedan 80 y el 20 pago 150 de dentista"
-CORTA = [("Cuánto tienes", "Tus cuentas juntas y lo que falta revisar."), ("Háblale", "Jala la gota al medio y dile qué cambió."), ("Qué viene", "Cobros, pagos y deudas, uno por uno."), ("En qué se va", "Cada compra con su categoría."), ("Cuándo llegas", "Tu plan de 12 meses y tus metas."), ("A tu gusto", "Once temas, o tu propia foto.")]
-VOZ = [("Jala la gota", "Arrastra el micrófono al medio de la pantalla."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Te muestra qué entendió. Nada cambia sin tu visto bueno.")]
-LARGA = [("Tu PIN", "Solo tú entras. Los datos se quedan en tu PC."), ("Tu estado", "Cuánto tienes, qué te falta y qué viene."), ("Clasifica", "Un toque por compra. Lo que se repite se recuerda."), ("Jala la gota", "Arrastra el micrófono al medio de la pantalla."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Nada se guarda sin tu visto bueno, y se puede deshacer."), ("Lo que viene", "Cada cobro y cada pago, y con cuánto quedas."), ("Tu plan", "Doce meses y cuándo llegas a cada meta."), ("A tu gusto", "Once temas, o tu propia foto.")]
+CORTA = [("Cuánto tienes", "Tus cuentas juntas y lo que falta revisar."), ("Háblale", "Jala la gota y elige: corregir o bitácora."), ("Qué viene", "Cobros, pagos y deudas, uno por uno."), ("En qué se va", "Cada compra con su categoría."), ("Cuándo llegas", "Tu plan de 12 meses y tus metas."), ("A tu gusto", "Once temas, o tu propia foto.")]
+VOZ = [("Jala la gota", "Elige para qué: corregir datos o tu bitácora."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Te muestra qué entendió. Nada cambia sin tu visto bueno.")]
+LARGA = [("Tu PIN", "Solo tú entras. Los datos se quedan en tu PC."), ("Tu estado", "Cuánto tienes, qué te falta y qué viene."), ("Clasifica", "Un toque por compra. Lo que se repite se recuerda."), ("Jala la gota", "Elige para qué: corregir datos o tu bitácora."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Nada se guarda sin tu visto bueno, y se puede deshacer."), ("Lo que viene", "Cada cobro y cada pago, y con cuánto quedas."), ("Tu plan", "Doce meses y cuándo llegas a cada meta."), ("A tu gusto", "Once temas, o tu propia foto.")]
 
 
 class Graba:
@@ -171,12 +171,13 @@ class Graba:
         g.evaluate("""() => { const d = document.createElement('div'); d.id = 'dedo'; Object.assign(d.style, {position: 'fixed', width: '34px', height: '34px', margin: '-17px 0 0 -17px', borderRadius: '50%', background: '#ffffff55', border: '2px solid #ffffffcc', zIndex: 99, pointerEvents: 'none', left: '-60px'}); document.body.append(d); addEventListener('pointermove', e => { d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }, true); }""")
         c = g.locator("#mic").bounding_box()
         x, y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
+        m = g.evaluate("[dest()[0].x, dest()[0].y]")  # el círculo «Corregir»
         g.mouse.move(x, y)
         g.wait_for_timeout(500)
         g.mouse.down()
         for i in range(1, 27):
             a = (i / 26) ** 1.6
-            g.mouse.move(x + (195 - x) * a, y + (360 - y) * a)
+            g.mouse.move(x + (m[0] - x) * a, y + (m[1] - y) * a)
             g.wait_for_timeout(28)
         g.mouse.up()
         g.evaluate("document.getElementById('dedo').remove()")

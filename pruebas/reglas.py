@@ -118,7 +118,7 @@ def prueba_cambia_mes():
 def prueba_dictado():
     d = nuevo()
     ids = {x["nombre"]: x["id"] for x in d.nota("herramientas.json")["lista"]}
-    dice = lambda *L: d.aplica_dicho([c for x in L for c in d.dicta({"texto": "x"}, entiende=lambda *a: ([x], ""))["cambios"]])
+    dice = lambda *L: d.aplica_dicho([c for x in L for c in d.dicta({"texto": "x"}, entiende=lambda *a, **k: ([x], ""))["cambios"]])
     dice({"t": "saldo", "cuenta": ids["Yape"], "monto": 200}, {"t": "deuda", "tarjeta": ids["Visa Interbank"], "monto": 700})
     T = d.todo()["tablero"]
     assert dict((x[0], x[2]) for x in T["cuentas"]["propias"])["Yape"] == 200 and -sum(v["monto"] for v in T["viene"] if "Visa Interbank" in v["nombre"]) == 700
@@ -184,7 +184,8 @@ def prueba_bitacora():
     d, hoy = nuevo(), HOY.isoformat()
     for t, h in (("- 01:42 PM", "13:42"), ("- 12:05 am", "00:05"), ("- 06:52 p. m.", "18:52"), ("a las 20:37", "20:37"), ("25:10", "")):
         assert bitacora.hora(t) == h, t
-    dice = lambda *L: d.dicta({"texto": "x"}, entiende=lambda *_: (list(L), ""))["cambios"]
+    dice = lambda *L: d.dicta({"texto": "x", "modo": "bitacora"}, entiende=lambda *_, **k: (list(L), ""))["cambios"]
+    assert dice({"t": "saldo", "cuenta": d.cuentas()[0]["id"], "monto": 1}) == []  # en la bitácora no se tocan saldos
     L = dice({"t": "gasto", "nombre": "agua", "monto": 25.5, "cat": "Co", "medio": "banco", "fecha": hoy, "lugar": "Tambo"}, {"t": "bitacora", "nombre": "cena", "fecha": DIA.isoformat(), "hora": "20:00"})
     d.aplica_dicho(L, {"t": 0, "lugar": {"lat": -12.123456, "lon": -77.034567, "radio": 15}})
     n = {x["que"]: x for x in d.todo()["bitacora"]}

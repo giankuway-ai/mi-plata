@@ -344,27 +344,37 @@ async function escucha(ruta, con, pon, sigue = () => true, mide) {
 let orden = null;  // {texto, cambios, dudas, espera, piensa, mal}
 const conMic = () => D.voz && !!navigator.mediaDevices;
 function pinO() {
-  const e = $('ord'); if (!e) return; const o = orden, ej = `<p class="mu s idt">Por ejemplo</p><ul class="ejs">${ejemplos().map(x => `<li>${h(x)}</li>`).join('')}</ul>`;
+  const e = $('ord'); if (!e) return; const o = orden, ej = `<p class="mu s idt">Por ejemplo</p><ul class="ejs">${(NOTA() ? NOTAS : ejemplos()).map(x => `<li>${h(x)}</li>`).join('')}</ul>`;
   const oye = (a, b) => `<div class="oye" role="status"><i class="late"></i><span><b>${a}</b><small>${b}</small></span><button type="button" class="seg" data-a="cerrar">Cancelar</button></div>`;
   if (o?.espera) e.innerHTML = oye('Pasando tu voz a texto', 'En tu PC, sin internet');
-  else if (o?.piensa) e.innerHTML = `<p class="cita">«${h(o.texto)}»</p>${oye('Viendo qué cambiar', 'Claude lee la frase, no tus movimientos')}`;
+  else if (o?.piensa) e.innerHTML = `<p class="cita">«${h(o.texto)}»</p>${oye(NOTA() ? 'Leyendo tu nota' : 'Viendo qué cambiar', 'Claude lee la frase, no tus movimientos')}`;
   else {
     const C = o.cambios || [];
     e.innerHTML = `${C.length ? `<div class="cams">${C.map((c, i) => `<div class="cam"><label class="op"><input type="checkbox" data-k="${i}" checked><span><b>${h(lindo(c.que))}</b><small>${h(c.como)}${c.cat ? ` · ${c.cat === 'NO' ? 'No cuenta como gasto' : CAT[c.cat][0]}${c.siempre ? ', siempre' : ''}` : ''}</small></span></label>${c.t === 'pago' || c.t === 'ingreso' ? `<label class="c s">${c.entra ? '¿A qué cuenta entró?' : '¿De qué cuenta salió?'}<select data-de="${i}">${o.de.map(([a, b]) => `<option value="${h(a)}" ${a === c.cuenta ? 'selected' : ''}>${h(b)}</option>`).join('')}<option value="" ${c.cuenta ? '' : 'selected'}>No tocar mis saldos</option></select></label>` : ''}</div>`).join('')}</div>` : ''}${C.some(c => c.ahora) ? `<div id="sitio">${sitioT()}</div>` : ''}${(o.dudas || []).map(x => `<p class="ojo s">${h(x)}</p>`).join('')}${o.mal ? `<p class="ro s" role="alert">${h(o.mal)}</p>` : ''}
-    <label class="c">${o.texto ? 'Lo que dijiste' : 'Escríbelo'}<textarea id="ord-t" rows="3" maxlength="600" placeholder="${h(ejemplos("hoy").join(" y "))}">${h(o.texto || '')}</textarea></label>${!o.texto && !C.length ? ej : ''}
-    <button type="button" class="pri" data-a="${C.length ? 'guardaord' : 'piensa'}">${C.length ? 'Guardar cambios' : 'Seguir'}</button><div class="pie">${conMic() ? `<button type="button" class="seg" data-a="hablar">${o.texto ? 'Hablar otra vez' : 'Hablar'}</button>` : ''}<button type="button" class="seg" data-a="cerrar">Cancelar</button></div>`;
+    <label class="c">${o.texto ? 'Lo que dijiste' : 'Escríbelo'}<textarea id="ord-t" rows="3" maxlength="600" placeholder="${h(NOTA() ? NOTAS[0] : ejemplos('hoy').join(' y '))}">${h(o.texto || '')}</textarea></label>${!o.texto && !C.length ? ej : ''}
+    <button type="button" class="pri" data-a="${C.length ? 'guardaord' : 'piensa'}">${C.length ? NOTA() ? 'Guardar en la bitácora' : 'Guardar cambios' : 'Seguir'}</button><div class="pie">${conMic() ? `<button type="button" class="seg" data-a="hablar">${o.texto ? 'Hablar otra vez' : 'Hablar'}</button>` : ''}<button type="button" class="seg" data-a="cerrar">Cancelar</button></div>`;
   }
   anima(e, [{opacity: .3}, {opacity: 1}], 180);
 }
-const abreOrden = o => { orden = o; $('hoja').innerHTML = '<h2>Dime qué cambio</h2><div id="ord"></div>'; if (!$('hoja').open) $('hoja').showModal(); pinO(); };
+// para qué hablas: lo eliges tú al jalar la gota, no lo adivina la app
+let modo = 'corrige'; const NOTAS = ['Estoy en el Tambo comprando agua', 'Pagué 12 en la bodega con Yape', 'Ayer almorcé en Surquillo a las 2'], NOTA = () => modo === 'bitacora', MODOS = [['corrige', 'Corregir'], ['bitacora', 'Bitácora']];
+const llaveM = () => `<div class="modo" role="group" aria-label="Para qué hablas">${MODOS.map(([i, t]) => `<button type="button" data-md="${i}" aria-pressed="${modo === i}">${t}</button>`).join('')}</div>`;
+function pasaA(m) {
+  if (m === modo) return; modo = m; if (NOTA()) { const t = vez.t; ubica(); vez.t = t || vez.t; }
+  if (!$('ord')) return guiaT(); const t = $('ord-t')?.value.trim() || orden?.texto || ''; $('hoja').querySelector('.modo').outerHTML = llaveM(); $('hoja').querySelector(`[data-md=${m}]`).focus({preventScroll: true});
+  if (orden?.espera) return; if (t) { turnoV++; piensa(t); } else { orden = {texto: ''}; pinO(); }
+}
+function guiaT() { const g = NOTA() ? NOTAS.slice(0, 2) : ejemplos(['gastos', 'plan'].find(x => x === (CASA[vista] || vista)) || 'hoy'); $('guia').innerHTML = `${llaveM()}${NOTA() ? 'Cuéntame qué haces' : 'Dime qué corrijo'}<small>${g.map(x => `«${h(x)}»`).join('<br>')}</small>`; }
+const abreOrden = o => { orden = o; $('hoja').innerHTML = `${llaveM()}<div id="ord"></div>`; if (!$('hoja').open) $('hoja').showModal(); pinO(); };
 // con tus propias cuentas, para que se entienda qué se puede decir
-const ejemplos = v => { const u = t => D.herramientas.find(x => x.uso === 'si' && x.tipo === t)?.nombre, c = u('cuenta'), k = u('credito'), L = {hoy: [c ? `En ${c} me quedan 500` : 'Me quedan 500', k ? `En ${k} debo 300` : 'Ya pagué la luz'], gastos: ['Lo de Rosa fue comida', 'Pagué 12 en el Tambo con Yape'], plan: ['El 20 pago 150 de dentista', 'Le debo 200 a mi hermana']}; return L[v] || Object.values(L).flat().slice(0, 5); };
+const ejemplos = v => { const u = t => D.herramientas.find(x => x.uso === 'si' && x.tipo === t)?.nombre, c = u('cuenta'), k = u('credito'), L = {hoy: [c ? `En ${c} me quedan 500` : 'Me quedan 500', k ? `En ${k} debo 300` : 'Ya pagué la luz'], gastos: ['Lo de Rosa fue comida', 'Gasté 12 soles en pasaje'], plan: ['El 20 pago 150 de dentista', 'Le debo 200 a mi hermana']}; return L[v] || Object.values(L).flat().slice(0, 5); };
 let pideMic = false;
 function suelta() { pideMic = false; delete document.body.dataset.g; $('mic').setAttribute('aria-label', 'Hablar para cambiar algo'); $('tiem').textContent = '0:00'; vuelve(); }
-function hablar() {
+function hablar(m) {
+  if (m && !graba && !pideMic) modo = m;
   if (graba && 'g' in document.body.dataset) return graba.r.stop();
-  if ($('hoja').open) { $('hoja').innerHTML = ''; $('hoja').close(); } if (!conMic()) { vuelve(); ubica(); return abreOrden({texto: ''}); } if (pideMic) return;
-  calla(); pinE(); ubica(); pideMic = true; crece(); const g = ejemplos(({hoy: 1, gastos: 1, plan: 1})[CASA[vista] || vista] ? CASA[vista] || vista : 'hoy'); $('guia').innerHTML = `Dime qué cambio<small>${g.map(x => `«${h(x)}»`).join('<br>')}</small>`;
+  if ($('hoja').open) { $('hoja').innerHTML = ''; $('hoja').close(); } if (!conMic()) { vuelve(); vez = {t: Date.now(), p: null, mal: ''}; if (NOTA()) ubica(); return abreOrden({texto: ''}); } if (pideMic) return;
+  calla(); pinE(); vez = {t: Date.now(), p: null, mal: ''}; if (NOTA()) ubica(); pideMic = true; crece(); guiaT();
   escucha('/api/dicta', {}, x => {
     if (!x) { document.body.dataset.g = ''; $('mic').setAttribute('aria-label', 'Terminar y ver los cambios'); return; }
     if (pideMic) suelta(); if (x.espera || !$('ord')) abreOrden(x); else { orden = x; pinO(); } if (x.texto) piensa(x.texto);
@@ -373,7 +383,7 @@ function hablar() {
 /* ---------- la gota: el micrófono viaja como lava a la pestaña abierta; si lo jalas al medio, crece y graba (igual que en Gota) ---------- */
 let sitio = null, jal = null, vol = 0, traga = 0, p0 = null;
 const R0 = () => innerWidth < 900 ? 20 : 21, lejos = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), medio = () => ({x: innerWidth / 2, y: innerHeight * .46, r: Math.min(92, innerWidth * .23)});
-const casaM = () => { const r = $('lava').getBoundingClientRect(); return {x: r.left + (sitio?.x || 0), y: r.top + (sitio?.y || 0), w: r.width}; };
+const dest = () => [-1, 1].map(s => ({x: innerWidth / 2 + s * Math.min(130, innerWidth * .24), y: innerHeight * .46, r: Math.min(66, innerWidth * .17)})), casaM = () => { const r = $('lava').getBoundingClientRect(); return {x: r.left + (sitio?.x || 0), y: r.top + (sitio?.y || 0), w: r.width}; };
 function fluye() {
   $('lava').toggleAttribute('data-no', vista === 'revisar' && innerWidth < 900);  // clasificar ya tiene su propio micrófono
   const l = $('lava'), r = l.getBoundingClientRect(), N = $('nav').getBoundingClientRect(), pc = innerWidth >= 900; if (!r.width) return;
@@ -410,31 +420,31 @@ function pinta0(ahora) {
   if (CALMA.matches) { g.x = tx; g.y = ty; g.r = tr; g.vx = g.vy = g.vr = 0; } else for (const [p, v, o] of [['x', 'vx', tx], ['y', 'vy', ty], ['r', 'vr', tr]]) { g[v] += (k * (o - g[p]) - f * g[v]) * dt; g[p] += g[v] * dt; }
   g.r = Math.max(8, g.r); g.n += ((g.e === 'graba' ? 1 : 0) - g.n) * Math.min(1, dt * 5);
   if (g.e === 'vuelve' && lejos(g, c) < 2 && Math.abs(g.r - r0) < 2) { jal = null; delete $('lava').dataset.o; return; }
-  const [aro, ...P] = $('gota').children, ic = P.pop(), t = CALMA.matches ? 0 : g.s, d = lejos(g, c), an = {x: c.x, y: c.y, r: Math.max(0, (r0 - 2) * (1 - d / 210))};
+  const [aro, aro2, ...P] = $('gota').children, ic = P.pop(), t = CALMA.matches ? 0 : g.s, d = lejos(g, c), an = {x: c.x, y: c.y, r: Math.max(0, (r0 - 2) * (1 - d / 210))};
   P[0].setAttribute('d', bola(g.x, g.y, g.r, t, CALMA.matches ? 0 : .018 + vol * .05 * g.n)); P[1].setAttribute('d', an.r > 2 ? bola(an.x, an.y, an.r, 0, 0) : ''); P[2].setAttribute('d', hilo(an, g, 210));
   for (const i of [0, 1]) { const w = t * (i ? -.55 : .7) + i * 2.4, q = {r: g.n * (i ? 13 : 19) * (1 + vol * .4)}, l = g.r + (i ? 4 : 2) + 22 * (.5 + .5 * Math.sin(t * (i ? 1.1 : .8) + i)); q.x = g.x + Math.cos(w) * l; q.y = g.y + Math.sin(w) * l; P[3 + i * 2].setAttribute('d', q.r > 2 ? bola(q.x, q.y, q.r, t, .02) : ''); P[4 + i * 2].setAttribute('d', hilo(q, g, g.r + 40)); }
-  aro.setAttribute('cx', m.x); aro.setAttribute('cy', m.y); aro.setAttribute('r', m.r); ic.setAttribute('transform', `translate(${g.x - 12} ${g.y - 12})`); requestAnimationFrame(pinta0);
+  dest().forEach((q, i) => { const e = [aro, aro2][i]; e.setAttribute('cx', q.x); e.setAttribute('cy', q.y); e.setAttribute('r', q.r); }); ic.setAttribute('transform', `translate(${g.x - 12} ${g.y - 12})`); requestAnimationFrame(pinta0);
 }
 function pasa0(e) { if (!jal) { const c = casaM(); if (!c.w) return; jal = {x: c.x, y: c.y, px: c.x, py: c.y, r: R0(), vx: 0, vy: 0, vr: 0, av: 0, n: 0, s: 0, t: performance.now()}; requestAnimationFrame(pinta0); } jal.e = $('lava').dataset.o = e; }
 const crece = () => { vol = 0; pasa0('graba'); }, vuelve = () => { vol = 0; if (jal) pasa0('vuelve'); };
 $('mic').addEventListener('pointerdown', e => { traga = 0; if (e.button || graba || pideMic) return; p0 = {x: e.clientX, y: e.clientY}; try { $('mic').setPointerCapture(e.pointerId); } catch {} });
 $('mic').addEventListener('pointermove', e => {
   if (!p0) return; const p = {x: e.clientX, y: e.clientY}; if (jal?.e !== 'jala' && lejos(p, p0) < 8) return;
-  pasa0('jala'); if (!jal) return; const m = medio(); Object.assign(jal, {px: p.x, py: p.y, av: Math.max(0, Math.min(1, 1 - lejos(p, m) / lejos(casaM(), m)))}); traga = 1;
-  if (jal.av >= .5) { p0 = null; navigator.vibrate?.(35); hablar(); }
+  pasa0('jala'); if (!jal) return; const A = dest(), i = lejos(p, A[0]) <= lejos(p, A[1]) ? 0 : 1, m = A[i]; Object.assign(jal, {px: p.x, py: p.y, av: Math.max(0, Math.min(1, 1 - lejos(p, m) / lejos(casaM(), m)))}); $('lava').dataset.cerca = i; traga = 1;
+  if (lejos(p, m) < m.r) { p0 = null; navigator.vibrate?.(35); hablar(MODOS[i][0]); }
 });
 for (const k of ['pointerup', 'pointercancel']) $('mic').addEventListener(k, () => { p0 = null; if (jal?.e === 'jala') vuelve(); if (traga) setTimeout(() => traga = 0, 350); });
 $('mic').addEventListener('click', e => { if (traga) { traga = 0; e.stopPropagation(); } });
 $('mic').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key === 'Escape' && 'g' in document.body.dataset) calla(); });
 async function piensa(t) {
-  const yo = turnoV; if (!t) { orden = {texto: '', mal: 'Escribe qué cambio.'}; return pinO(); } orden = {texto: t, piensa: true}; pinO();
-  let x; try { x = await pide('/api/dicta', {texto: t}, 75000); } catch (e) { if (e.pin) return; x = {texto: t, mal: e.message}; } if (yo === turnoV && $('ord')) { orden = x; pinO(); }
+  const yo = turnoV; if (!t) { orden = {texto: '', mal: NOTA() ? 'Escribe qué haces.' : 'Escribe qué cambio.'}; return pinO(); } orden = {texto: t, piensa: true}; pinO();
+  let x; try { x = await pide('/api/dicta', {texto: t, modo}, 75000); } catch (e) { if (e.pin) return; x = {texto: t, mal: e.message}; } if (yo === turnoV && $('ord')) { orden = x; pinO(); }
 }
 async function guardaOrden(b) {
   if (ocupado) return; const L = orden.cambios.flatMap((c, i) => $('ord').querySelector(`[data-k="${i}"]`).checked ? [{...c, ...($('ord').querySelector(`[data-de="${i}"]`) ? {cuenta: $('ord').querySelector(`[data-de="${i}"]`).value} : {})}] : []);
   if (!L.length) { orden = {...orden, mal: 'No dejaste ningún cambio marcado.'}; return pinO(); } ocupado = true; b.disabled = true;
-  try { const donde = L.some(c => c.ahora) ? await lugarYa() : null; D = await pide('/api/aplica', {cambios: L, momento: {t: vez.t, lugar: donde}}); $('hoja').close(); pinta(true); avisa(L.length > 1 ? `${L.length} cambios guardados` : 'Cambio guardado', true); } catch (e) { if (!e.pin && $('ord')) { orden = {...orden, mal: e.message}; pinO(); } } finally { ocupado = false; if (b.isConnected) b.disabled = false; }
+  try { const donde = L.some(c => c.ahora) ? await lugarYa() : null; D = await pide('/api/aplica', {cambios: L, momento: {t: vez.t, lugar: donde}}); $('hoja').close(); pinta(true); avisa(NOTA() ? 'Guardado en tu bitácora' : L.length > 1 ? `${L.length} cambios guardados` : 'Cambio guardado', true); } catch (e) { if (!e.pin && $('ord')) { orden = {...orden, mal: e.message}; pinO(); } } finally { ocupado = false; if (b.isConnected) b.disabled = false; }
 }
 async function reentiende() {
   const t = $('dic').value.trim(), yo = turnoV; if (!t) { dice = {texto: '', mal: 'Escribe qué fue.'}; return pinE(); }
@@ -469,7 +479,7 @@ function delMes() {
   <div class="mes">${L.map(m => `<button data-m="${m}" aria-pressed="${m === mes}" aria-label="${nl(m)}: ${f(suma(filas(m)))}"><i style="--i:${L.indexOf(m)};height:${Math.max(3, suma(filas(m)) / tope * 96)}px"></i>${nm(m)}</button>`).join('')}</div>${mes === T().mes && T().aviso ? `<p class="mu s">${h(T().aviso)}</p>` : ''}${nP.length ? `<button class="pri" data-r="${mes}">Clasificar ${nP.length} compra${nP.length > 1 ? 's' : ''} · ${f(suma(nP))}</button>` : ''}<details class="nota"><summary>Qué cuenta aquí</summary><p class="mu s">${Math.floor(D.meses[mes].clasificado)}% clasificado. ${h(D.meses[mes].nota)}</p></details></section>
   <section class="car"><h2>En qué</h2>${O.map(([c, R]) => `<details data-d="${c}"><summary class="fi">${cuadro(c)}<span>${CAT[c][0]}${usual(c) >= 1 ? `<small>Sueles gastar ${f(usual(c))}</small>` : ''}<div class="bar"><i style="width:${Math.max(0, suma(R)) / mx * 100}%;background:${color(c)}"></i></div></span><b class="n">${f(suma(R))}</b></summary><div class="den">${R.sort((a, b) => b.v - a.v).map(r => fila1(r, mes)).join('')}</div></details>`).join('')}${D.meses[mes].no.length ? `<details class="nota"><summary>No contaron como gasto: ${D.meses[mes].no.length}</summary>${D.meses[mes].no.map(r => fila1(r, mes)).join('')}</details>` : ''}</section></div>`;
 }
-function gastos() { return `<h1>¿En qué se fue?</h1><input id="bus" type="search" autocomplete="off" placeholder="Busca: Uber, Tambo, comida…" aria-label="Buscar en todos tus gastos" value="${h(busca)}"><div id="gas">${busca.trim().length > 1 ? hallado() : delMes()}</div><button class="car irc" data-v="cuando"><i class="ic" style="--k:var(--c5)">${ico('reloj')}</i><span><b>A qué hora y dónde</b><small>Tus horas de gasto, el mapa y tu bitácora</small></span>${ico('va')}</button><button class="seg anota" data-v="anotar">${ico('anotar')}Anotar un gasto en efectivo</button>`; }
+function gastos() { return `<h1>¿En qué se fue?</h1><input id="bus" type="search" autocomplete="off" placeholder="Busca: Uber, Tambo, comida…" aria-label="Buscar en todos tus gastos" value="${h(busca)}"><button class="car irc" data-v="cuando"><i class="ic" style="--k:var(--c5)">${ico('lugar')}</i><span><b>Mapa y horas</b><small>Dónde y a qué hora gastas, y tu bitácora</small></span>${ico('va')}</button><div id="gas">${busca.trim().length > 1 ? hallado() : delMes()}</div><button class="seg anota" data-v="anotar">${ico('anotar')}Anotar un gasto en efectivo</button>`; }
 
 /* ---------- mes por mes: el año entero y el mes elegido ---------- */
 const mesA = m => `${nl(m)} de ${m.slice(0, 4)}`;
@@ -566,10 +576,9 @@ function horas() {
 const movDe = n => n.mov && conHora().find(r => r.id === n.mov), cuandoN = n => `${+n.fecha.slice(8)} ${nm(n.fecha.slice(0, 7))}${n.hora ? `, ${hh(n.hora)}` : ''}`;
 function cuando() {
   const B = D.bitacora, n = B.filter(x => x.lat).length;
-  return `<h1>A qué hora y dónde</h1><section class="car" id="horas">${horas()}</section>
-  <div class="par"><section class="car"><h2>Dónde</h2><div class="map"><canvas id="map" role="img" aria-label="Mapa con ${n} ${n === 1 ? 'lugar' : 'lugares'}; están también en la bitácora"></canvas><div class="zo"><button data-a="acerca" aria-label="Acercar">+</button><button data-a="aleja" aria-label="Alejar">−</button></div></div>
+  return `<h1>Mapa y horas</h1><div class="par"><section class="car"><h2>Dónde</h2><div class="map"><canvas id="map" role="img" aria-label="Mapa con ${n} ${n === 1 ? 'lugar' : 'lugares'}; están también en la bitácora"></canvas><div class="zo"><button data-a="acerca" aria-label="Acercar">+</button><button data-a="aleja" aria-label="Alejar">−</button></div></div>
   <p class="mu s">${n ? 'Toca un punto para ver qué fue.' : conLugar() ? 'Aún no hay lugares. Habla cuando compres y aparece el primero.' : 'Aún no hay lugares.'} El mapa está en tu PC: nadie se entera de qué zonas miras. Las calles son de Lima. © colaboradores de OpenStreetMap</p>${conLugar() || !navigator.geolocation ? '' : '<button class="seg" data-a="lugar">Guardar dónde estoy cuando hable</button>'}</section>
-  <section class="car"><h2>Bitácora</h2>${B.length ? B.slice(0, 40).map(x => { const r = movDe(x), v = r?.v || x.monto; return `<button class="fi" data-nb="${h(x.id)}">${x.cat ? cuadro(x.cat) : `<i class="ic" style="--k:var(--c0)">${ico(x.lat ? 'lugar' : 'reloj')}</i>`}<span>${h(x.que)}<small>${cuandoN(x)}${x.lugar ? ` · ${h(x.lugar)}` : ''}${r ? '' : ' · sin gasto del banco'}</small></span>${v ? `<b class="n">${ff(v)}</b>` : ''}</button>`; }).join('') : '<p class="mu">Jala la gota y cuenta lo que haces: «Estoy en el Tambo comprando agua» o «Pagué 12 en la bodega con Yape». Queda con la hora y se une al gasto cuando el banco avise.</p>'}</section></div>`;
+  <section class="car"><h2>Bitácora</h2>${B.length ? B.slice(0, 40).map(x => { const r = movDe(x), v = r?.v || x.monto; return `<button class="fi" data-nb="${h(x.id)}">${x.cat ? cuadro(x.cat) : `<i class="ic" style="--k:var(--c0)">${ico(x.lat ? 'lugar' : 'reloj')}</i>`}<span>${h(x.que)}<small>${cuandoN(x)}${x.lugar ? ` · ${h(x.lugar)}` : ''}${r ? '' : ' · sin gasto del banco'}</small></span>${v ? `<b class="n">${ff(v)}</b>` : ''}</button>`; }).join('') : '<p class="mu">Jala la gota hasta «Bitácora» y cuenta lo que haces: «Estoy en el Tambo comprando agua» o «Pagué 12 en la bodega con Yape». Queda con la hora y se une al gasto cuando el banco avise.</p>'}</section></div><section class="car" id="horas">${horas()}</section>`;
 }
 function verNota(i) {
   const n = D.bitacora.find(x => x.id === i), r = n && movDe(n); if (!n) return;
@@ -583,7 +592,7 @@ async function borraNota(q, b) {
 /* el mapa: calles públicas guardadas en la app, dibujadas aquí; no pide nada a internet */
 const KL = Math.cos(12.05 * Math.PI / 180);
 async function pideMapa() {
-  try { LIMA ??= await (await fetch('lima.json')).json(); } catch { return; } if (!$('map')) return;
+  try { LIMA ??= await (await fetch('lima.json')).json(); } catch { if ($('map')) avisa('No pude abrir el mapa. Revisa la conexión con tu PC.'); return; } if (!$('map')) return;
   const P = D.bitacora.filter(n => n.lat), la = P.map(n => n.lat * 1e4), lo = P.map(n => n.lon * 1e4), w = $('map').clientWidth || 320;
   const c = P.length ? [(Math.min(...la) + Math.max(...la)) / 2, (Math.min(...lo) + Math.max(...lo)) / 2] : [-120900, -770350];
   mp = {la: c[0], lo: c[1], z: P.length ? Math.min(1.6, w * .7 / Math.max(120, Math.max(...lo) - Math.min(...lo), Math.max(...la) - Math.min(...la))) : w / 1500, d: new Map()};
@@ -651,7 +660,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('click', async e => {
   if (e.target === $('hoja')) return $('hoja').close();
-  const b = e.target.closest('[data-v],[data-a],[data-c],[data-m],[data-f],[data-y],[data-r],[data-e],[data-w],[data-q],[data-g],[data-t2],[data-i],[data-h],[data-u],[data-nb],[data-fr]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('[data-v],[data-a],[data-c],[data-m],[data-f],[data-y],[data-r],[data-e],[data-w],[data-q],[data-g],[data-t2],[data-i],[data-h],[data-u],[data-nb],[data-fr],[data-md]'); if (!b) return; const d = b.dataset;
   if (d.v) { if (d.v === 'revisar' || d.v === 'gastos') mes = ultimo(); if (d.v === 'gastos') busca = ''; sigue(d.v); }
   else if (d.t2) { try { localStorage.setItem(TEMA, d.t2); } catch {} abreTema(d.t2, e, () => { const y = $('hoja').scrollTop; $('hoja').innerHTML = verTemas(); $('hoja').scrollTop = y; $('hoja').querySelector(`[data-t2=${d.t2}]`).focus({preventScroll: true}); }); }
   else if (d.a === 'temas') { $('hoja').innerHTML = verTemas(); $('hoja').showModal(); }
@@ -684,9 +693,10 @@ document.addEventListener('click', async e => {
   else if (d.a === 'plan0') { extra = 0; pinta(true); }
   else if (d.a === 'volver') history.state?.v ? history.back() : ir(CASA[vista] || 'hoy');
   else if (d.a === 'actualizar') actualizar(b);
-  else if (d.a === 'hablar') hablar();
+  else if (d.md) pasaA(d.md);
+  else if (d.a === 'hablar') hablar(b.id === 'mic' ? vista === 'cuando' ? 'bitacora' : 'corrige' : '');
   else if (d.a === 'nohabla') { calla(); avisa('Descartado. No guardé ese audio.'); }
-  else if (d.a === 'tecla') { calla(); ubica(); abreOrden({texto: ''}); }
+  else if (d.a === 'tecla') { calla(); abreOrden({texto: ''}); }
   else if (d.a === 'piensa') piensa($('ord-t').value.trim());
   else if (d.a === 'guardaord') guardaOrden(b);
   else if (d.a === 'revise') { if (ocupado) return; ocupado = true; try { D = await pide('/api/revision', {a: 1}); pinta(true); avisa('Listo, hasta el próximo sábado'); } catch (x) { if (!x.pin) avisa(x.message); } finally { ocupado = false; } }

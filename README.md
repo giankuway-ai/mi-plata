@@ -7,7 +7,7 @@
 <img src="https://img.shields.io/badge/tus_datos-en_tu_PC-7fd9b0?labelColor=1a1f26" alt="Tus datos en tu PC">
 </p>
 
-<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#todo-parte-de-tu-gmail">Tus bancos juntos</a> · <a href="#háblale">Háblale</a> · <a href="#a-qué-hora-y-dónde">Mapa</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
+<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#todo-parte-de-tu-gmail">Tus bancos juntos</a> · <a href="#háblale">Háblale</a> · <a href="#mapa-y-horas">Mapa</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
 
 <p align="center"><a href="docs/recorrido.webp"><img src="docs/demo.webp" alt="La app en un celular: saldos, micrófono, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido), o <a href="docs/video.mp4?raw=true">descárgalo en MP4</a>. Todos los datos son inventados.</sub></p>
 
@@ -31,24 +31,33 @@ Tus bancos ya te avisan por correo cada vez que gastas. Mi plata lee esos avisos
 
 ## Háblale
 
-**No llenas formularios: le hablas.** Jala la gota del micrófono al medio de la pantalla y dile qué cambió, con tus palabras.
+**No llenas formularios: le hablas.** Jala la gota del micrófono y suéltala en uno de los dos círculos:
 
-<p align="center"><img src="docs/hablar.webp" alt="Un dedo arrastra la gota del micrófono al centro, la persona habla y la app muestra los cambios para confirmar" width="860"></p>
+- **Corregir:** cambia tus datos, como saldos, pagos y categorías.
+- **Bitácora:** cuenta qué haces o qué acabas de pagar. Queda con la hora y, si quieres, el lugar.
 
-| Dices | Hace |
+<p align="center"><img src="docs/hablar.webp" alt="Un dedo arrastra la gota del micrófono al círculo Corregir, la persona habla y la app muestra los cambios para confirmar" width="860"></p>
+
+| En **Corregir** dices | Hace |
 |---|---|
 | «En Yape me quedan 80» | Actualiza tu saldo |
 | «Ya pagué el alquiler» | Lo saca de lo que viene y lo resta de tu cuenta |
 | «El 20 pago 150 de dentista» | Lo agrega a tu plan |
 | «Lo de Rosa fue comida» | Clasifica esa compra |
 | «Gasté 12 soles en pasaje» | Lo anota como efectivo |
-| «Pagué 12 en el Tambo con Yape» | Lo guarda en tu bitácora y lo une al aviso del banco cuando llega |
+
+| En **Bitácora** dices | Hace |
+|---|---|
+| «Pagué 12 en el Tambo con Yape» | Lo une al aviso del banco cuando llega |
+| «Estoy en Larco almorzando» | Busca el gasto de esa hora |
+
+Si te equivocas de lado, un botón pasa la misma frase al otro.
 
 Siempre te muestra qué entendió antes de guardar, y todo se puede deshacer. También sirve para explicar una compra rara: «me lo depositaron y yo lo mandé».
 
 Tu voz se pasa a texto en tu PC, sin internet; a Claude solo le llega la frase escrita. El micrófono se instala aparte (unos 850 MB): dile a Claude «quiero la voz». Sin eso, escribes la frase y funciona igual.
 
-## A qué hora y dónde
+## Mapa y horas
 
 Los avisos del banco traen la hora exacta, pero nunca el lugar. El lugar lo pones tú: al hablar, la app guarda dónde estás en ese momento, si le das permiso.
 

@@ -239,7 +239,10 @@ class Datos:
 
     # ---------- «dile qué cambiar»: lo que dictas, con Claude Haiku ----------
     def dicta(self, p, oye=voz.texto, entiende=pide.entiende):
-        """Con audio devuelve el texto; con texto, los cambios que propone. No guarda nada."""
+        """Con audio devuelve el texto; con texto, los cambios que propone. No guarda nada.
+
+        `modo` lo elige la persona: "corrige" cambia datos y no guarda hora ni lugar; "bitacora" solo anota lo que hace o gasta."""
+        modo = "bitacora" if p.get("modo") == "bitacora" else "corrige"
         if "b64" in p:
             try:
                 t = oye(base64.b64decode(p["b64"], validate=True), ", ".join(x["nombre"] for x in self.cuentas())[:150])
@@ -253,12 +256,19 @@ class Datos:
             raise Mal("Dime qué cambio.")
         H, viene = self.nota("herramientas.json").get("lista", []), self.tablero()["viene"]
         try:
-            L, no = entiende(t, {x["id"]: x["nombre"] for x in H if x["tipo"] != "credito"}, {x["id"]: x["nombre"] for x in H if x["tipo"] == "credito"}, [v["nombre"] for v in viene])
+            L, no = entiende(t, {x["id"]: x["nombre"] for x in H if x["tipo"] != "credito"}, {x["id"]: x["nombre"] for x in H if x["tipo"] == "credito"}, [v["nombre"] for v in viene], modo=modo)
         except pide.Mal as e:
             raise Mal(str(e)) from None
         van, dudas = [], [no] if no else []
         for c in L:
             try:
+                de_nota = c.get("t") == "bitacora" or c.get("t") == "gasto" and c.get("medio") == "banco"
+                if modo == "bitacora" and c.get("t") not in ("bitacora", "gasto"):
+                    raise Mal("Eso cambia tus datos. Tócalo arriba, en «Corregir», y lo vuelvo a leer.")
+                if modo == "corrige" and de_nota:
+                    raise Mal("Eso es para tu bitácora. Toca «Bitácora» arriba y se guarda con su hora.")
+                if modo == "corrige" and c.get("t") == "gasto":
+                    c = c | {"ahora": False}
                 if c.get("t") == "pago":  # Haiku usa el número de la lista; desde aquí manda el nombre
                     n = int(c.get("pago") or 0)
                     if not 1 <= n <= len(viene):
