@@ -51,5 +51,22 @@ def diagrama():
         f'''<rect width="1140" height="392" rx="28" fill="#101318"/>{lineas}<rect class="x" x="420" y="86" width="300" height="220" rx="24" fill="#16201d" stroke="#7fd9b0" stroke-width="2"/><g transform="translate(537 104) scale(.13)"><path d="{M}" fill="none" stroke="#7fd9b0" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></g><text x="570" y="196" text-anchor="middle" font-size="24" font-weight="700" fill="#f1f4f6">Tu PC</text>{"".join(f'<text x="570" y="{226 + i * 25}" text-anchor="middle" font-size="16" fill="#b4bdc6">{t}</text>' for i, t in enumerate(("une sin repetir", "clasifica con tus reglas", "calcula tu plan")))}{"".join(caja(*c) for c in cajas.values())}{puntos}<text x="570" y="366" text-anchor="middle" font-size="16" fill="#a4adb6">Todo se guarda aquí, en tu PC</text>''')
 
 
+
+def correo():
+    # cada aviso del banco sale del Gmail y se vuelve una fila de la misma lista
+    A = [("BCP", "#ff8a3d", "Realizaste un consumo", "Bodega", "25.50"), ("Yape", "#c77dff", "Pagaste un servicio", "Luz", "60.00"), ("Interbank", "#4fd18b", "Constancia de Pago Plin", "Juan", "15.00"), ("Sip", "#6cb6ff", "Realizaste un consumo", "Farmacia", "32.90")]
+    izq = der = pts = css = ""
+    for i, (b, c, asunto, que, monto) in enumerate(A):
+        y, d = 92 + i * 72, i * .9
+        marca = lambda x, y: f'<rect x="{x}" y="{y}" width="36" height="36" rx="11" fill="{c}" fill-opacity=".18" stroke="{c}" stroke-opacity=".6"/><text x="{x + 18}" y="{y + 24}" text-anchor="middle" font-size="17" font-weight="700" fill="{c}">{b[0]}</text>'
+        izq += f'<g class="a" style="animation-delay:{d:.1f}s"><rect x="40" y="{y}" width="370" height="60" rx="14" fill="#1a1f26" stroke="#323b45"/>{marca(54, y + 12)}<text x="104" y="{y + 26}" font-size="17" font-weight="650" fill="#f1f4f6">{b}</text><text x="104" y="{y + 47}" font-size="14.500" fill="#a4adb6">{asunto}</text></g>'
+        der += f'<g class="f" style="animation-delay:{d + .9:.1f}s">{marca(752, y + 12)}<text x="802" y="{y + 26}" font-size="17" font-weight="650" fill="#f1f4f6">{que}</text><text x="802" y="{y + 47}" font-size="14.500" fill="#a4adb6">{b}, por correo</text><text x="1076" y="{y + 36}" text-anchor="end" font-size="18" font-weight="700" fill="#f1f4f6">S/ {monto}</text></g>'
+        ruta = f"M410 {y + 30}C500 {y + 30} 480 230 540 230H600C660 230 640 {y + 30} 738 {y + 30}"
+        pts += f'<path d="{ruta}" fill="none" stroke="{c}" stroke-width="2" opacity=".25"/><circle class="pt" r="5.500" fill="{c}" opacity="0"><animateMotion dur="9s" begin="{d + .1:.1f}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.11;1" calcMode="linear" path="{ruta}"/><animate attributeName="opacity" dur="9s" begin="{d + .1:.1f}s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.01;.1;.11;1"/></circle>'
+    svg("correo.svg", 1140, 410, "Los avisos de BCP, Yape, Interbank y Sip que llegan a tu Gmail se juntan en una sola lista", ".a{animation:a 9s infinite}@keyframes a{0%,14%,to{stroke-opacity:1}3%{transform:translateX(6px)}7%{transform:none}}.f{animation:f 9s infinite both}@keyframes f{0%{opacity:0;transform:translateX(-16px)}5%,56%{opacity:1;transform:none}62%,to{opacity:0;transform:none}}",
+        f'''<rect width="1140" height="410" rx="28" fill="#101318"/><text x="42" y="60" font-size="22" font-weight="700" fill="#f1f4f6">Tu Gmail</text><rect x="736" y="26" width="364" height="358" rx="20" fill="#16201d" stroke="#7fd9b0" stroke-width="2"/><text x="756" y="60" font-size="22" font-weight="700" fill="#f1f4f6">Mi plata</text><text x="1076" y="60" text-anchor="end" font-size="15" fill="#7fd9b0">todo junto</text>{pts}<rect x="528" y="188" width="84" height="84" rx="24" fill="#20262e" stroke="#39424c"/><g transform="translate(537 196) scale(.13)"><path d="{M}" fill="none" stroke="#7fd9b0" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></g>{izq}{der}''')
+
+
 portada()
 diagrama()
+correo()

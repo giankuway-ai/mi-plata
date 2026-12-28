@@ -62,6 +62,18 @@ def persona():
     return d
 
 
+def oye(d):
+    """Lo que responderían la voz a texto y Claude, preparado: en la demo no hay nadie hablando."""
+    ids, real = {x["nombre"]: x["id"] for x in d.cuentas()}, d.dicta
+    dicho = [{"t": "saldo", "cuenta": ids["Yape"], "monto": 80}, {"t": "nuevo", "que": "pagar", "nombre": "Dentista", "monto": 150, "fecha": SIG + "-20", "deuda": False}]
+    servidor.voz.lista = lambda: True
+
+    def dicta(p):
+        time.sleep(1)
+        return {"texto": DICE} if "b64" in p else real(p, entiende=lambda *a: (dicho, ""))
+    d.dicta = dicta
+
+
 def sirve(d):
     ll = servidor.Llave(d.raiz / "pin.json")
     ll.crea("246810")
@@ -105,8 +117,10 @@ def entra(nav, U, vp, escala, calma=False):
 
 
 FONDO, CAJA, VERDE = "#0d1117", "#12161c", "#7fd9b0"
-CORTA = [("Cuánto tienes", "Tus cuentas juntas y lo que falta revisar."), ("Qué viene", "Cobros, pagos y deudas, uno por uno."), ("En qué se va", "Cada compra con su categoría."), ("Cuándo llegas", "Tu plan de 12 meses y tus metas."), ("A tu gusto", "Once temas, o tu propia foto.")]
-LARGA = [("Tu PIN", "Solo tú entras. Los datos se quedan en tu PC."), ("Tu estado", "Cuánto tienes, qué te falta y qué viene."), ("Clasifica", "Un toque por compra. Lo que se repite se recuerda."), ("Háblale", "«En Yape me quedan 80 y el 20 pago 150 de dentista»."), ("Tú confirmas", "Nada se guarda sin tu visto bueno, y se puede deshacer."), ("Lo que viene", "Cada cobro y cada pago, y con cuánto quedas."), ("Tu plan", "Doce meses y cuándo llegas a cada meta."), ("A tu gusto", "Once temas, o tu propia foto.")]
+DICE = "En Yape me quedan 80 y el 20 pago 150 de dentista"
+CORTA = [("Cuánto tienes", "Tus cuentas juntas y lo que falta revisar."), ("Háblale", "Jala la gota al medio y dile qué cambió."), ("Qué viene", "Cobros, pagos y deudas, uno por uno."), ("En qué se va", "Cada compra con su categoría."), ("Cuándo llegas", "Tu plan de 12 meses y tus metas."), ("A tu gusto", "Once temas, o tu propia foto.")]
+VOZ = [("Jala la gota", "Arrastra el micrófono al medio de la pantalla."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Te muestra qué entendió. Nada cambia sin tu visto bueno.")]
+LARGA = [("Tu PIN", "Solo tú entras. Los datos se quedan en tu PC."), ("Tu estado", "Cuánto tienes, qué te falta y qué viene."), ("Clasifica", "Un toque por compra. Lo que se repite se recuerda."), ("Jala la gota", "Arrastra el micrófono al medio de la pantalla."), ("Habla normal", f"«{DICE}»."), ("Tú confirmas", "Nada se guarda sin tu visto bueno, y se puede deshacer."), ("Lo que viene", "Cada cobro y cada pago, y con cuánto quedas."), ("Tu plan", "Doce meses y cuándo llegas a cada meta."), ("A tu gusto", "Once temas, o tu propia foto.")]
 
 
 class Graba:
@@ -141,6 +155,28 @@ class Graba:
     def tema(self, t, ms):
         self.g.evaluate("t => abreTema(t, {clientX: 195, clientY: 180}, () => {})", t)
         self.g.wait_for_timeout(ms)
+
+    def jala(self):
+        """Un dedo arrastra la gota del micrófono hasta el medio, como en el celular."""
+        g = self.g
+        g.evaluate("""() => { const d = document.createElement('div'); d.id = 'dedo'; Object.assign(d.style, {position: 'fixed', width: '34px', height: '34px', margin: '-17px 0 0 -17px', borderRadius: '50%', background: '#ffffff55', border: '2px solid #ffffffcc', zIndex: 99, pointerEvents: 'none', left: '-60px'}); document.body.append(d); addEventListener('pointermove', e => { d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }, true); }""")
+        c = g.locator("#mic").bounding_box()
+        x, y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
+        g.mouse.move(x, y)
+        g.wait_for_timeout(500)
+        g.mouse.down()
+        for i in range(1, 27):
+            a = (i / 26) ** 1.6
+            g.mouse.move(x + (195 - x) * a, y + (360 - y) * a)
+            g.wait_for_timeout(28)
+        g.mouse.up()
+        g.evaluate("document.getElementById('dedo').remove()")
+
+    def habla(self, ms):
+        """Graba con el micrófono de mentira del navegador y espera la propuesta."""
+        self.g.wait_for_timeout(ms)
+        self.g.evaluate("hablar()")
+        self.g.wait_for_selector(".cams")
 
     def fin(self):
         self.t1 = time.monotonic()
@@ -197,6 +233,12 @@ def corto(nav, U):
     r.g.evaluate("pinta(false, 0)")
     r.g.wait_for_timeout(2300)
     r.escena()
+    r.jala()
+    r.habla(1900)
+    r.g.wait_for_timeout(1700)
+    r.g.evaluate("$('hoja').close()")
+    r.g.wait_for_timeout(300)
+    r.escena()
     r.ve("viene", 1300)
     for i in (2, 4):
         r.toca(f"rect[data-w='{i}']", 750)
@@ -214,6 +256,22 @@ def corto(nav, U):
     r.fin()
     L = list(compone(r, CORTA, 1, 14))
     L[0].save(DOCS / "demo.webp", save_all=True, append_images=L[1:], duration=71, loop=0, quality=72, method=4)
+
+
+def con_voz(nav, U):
+    r = Graba(entra(nav, U, {"width": 390, "height": 780}, 1))
+    r.escena()
+    r.g.wait_for_timeout(700)
+    r.jala()
+    r.g.wait_for_timeout(300)
+    r.escena()
+    r.habla(3400)
+    r.escena()
+    r.g.wait_for_timeout(1900)
+    r.toca("#ord .pri", 2300)
+    r.fin()
+    L = list(compone(r, VOZ, 1, 16))
+    L[0].save(DOCS / "hablar.webp", save_all=True, append_images=L[1:], duration=62, loop=0, quality=74, method=4)
 
 
 def tarjeta(z, titulo, texto, seg, fps):
@@ -263,10 +321,6 @@ def terminal(z, seg, fps):
 def largo(nav, d, U):
     """El recorrido completo, sin sonido."""
     z, fps = 1280 / 860, 20
-    ids = {x["nombre"]: x["id"] for x in d.cuentas()}
-    dicho = [{"t": "saldo", "cuenta": ids["Yape"], "monto": 80}, {"t": "nuevo", "que": "pagar", "nombre": "Dentista", "monto": 150, "fecha": SIG + "-20", "deuda": False}]
-    real = d.dicta
-    d.dicta = lambda p: time.sleep(1.2) or real(p, entiende=lambda *a: (dicho, ""))  # la respuesta de Claude, preparada
     cx = nav.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True, service_workers="block")
     g = cx.new_page()
     g.goto(U)
@@ -286,12 +340,9 @@ def largo(nav, d, U):
     r.toca("[data-c=Pe]", 1700)
     r.ve("hoy", 700)
     r.escena()
-    g.evaluate("abreOrden({texto: ''})")
-    g.wait_for_timeout(600)
-    g.locator("#ord-t").press_sequentially("En Yape me quedan 80 y el 20 pago 150 de dentista", delay=55)
-    g.wait_for_timeout(400)
-    r.toca("#ord .pri", 1500)
-    g.wait_for_selector(".cams")
+    r.jala()
+    r.escena()
+    r.habla(3200)
     r.escena()
     g.wait_for_timeout(2300)
     r.toca("#ord .pri", 2200)
@@ -309,7 +360,6 @@ def largo(nav, d, U):
     for t in ("dubai", "cripto", "oficina", "grafito"):
         r.tema(t, 1100)
     r.fin()
-    d.dicta = real
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"1280x{round(560 * z)}", "-r", str(fps), "-i", "-", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(DOCS / "video.mp4")], stdin=subprocess.PIPE)
     for im in itertools.chain(tarjeta(z, "Mi plata", "Tu plata, clara. En tu propia PC.", 2.6, fps), terminal(z, 13.5, fps), compone(r, LARGA, z, fps), tarjeta(z, "Empieza con /empezar", "Necesitas Claude Code y una media hora. Tus datos se guardan solo en tu PC.", 3.5, fps)):
         ff.stdin.write(im.tobytes())
@@ -345,12 +395,15 @@ def compu(nav, U):
 
 
 if __name__ == "__main__":
-    que = sys.argv[1:] or ["corto", "largo", "fotos"]
+    que = sys.argv[1:] or ["corto", "voz", "largo", "fotos"]
     with sync_playwright() as p:
-        nav, d = p.chromium.launch(), persona()
+        nav, d = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]), persona()
+        oye(d)
         U = sirve(d)
         if "corto" in que:
             corto(nav, U)
+        if "voz" in que:
+            con_voz(nav, U)
         if "fotos" in que:
             temas(nav, U)
             compu(nav, U)

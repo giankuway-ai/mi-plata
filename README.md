@@ -7,18 +7,54 @@
 <img src="https://img.shields.io/badge/tus_datos-en_tu_PC-7fd9b0?labelColor=1a1f26" alt="Tus datos en tu PC">
 </p>
 
-<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
+<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#todo-parte-de-tu-gmail">Tus bancos juntos</a> · <a href="#háblale">Háblale</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
 
-<p align="center"><a href="docs/recorrido.webp"><img src="docs/demo.webp" alt="La app en un celular: saldos, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido), o <a href="docs/video.mp4?raw=true">descárgalo en MP4</a>. Todos los datos son inventados.</sub></p>
+<p align="center"><a href="docs/recorrido.webp"><img src="docs/demo.webp" alt="La app en un celular: saldos, micrófono, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido), o <a href="docs/video.mp4?raw=true">descárgalo en MP4</a>. Todos los datos son inventados.</sub></p>
+
+## Todo parte de tu Gmail
+
+Tus bancos ya te avisan por correo cada vez que gastas. Mi plata lee esos avisos y los junta en una sola lista, **sin pedirte las claves de tus bancos**.
+
+<p align="center"><img src="docs/correo.svg" alt="Avisos de BCP, Yape, Interbank y Sip que salen de Gmail y se juntan en una sola lista de compras" width="100%"></p>
+
+| | Qué entra solo |
+|---|---|
+| **BCP** | Consumos con tarjeta, yapeos desde tu cuenta, pagos con QR y transferencias |
+| **Yape** | Pagos de servicios y cobros automáticos. Los yapeos entre personas, solo si te llegan por correo |
+| **Interbank** | Los Plin que envías |
+| **Sip** | Consumos con la tarjeta |
+| **BBVA, Scotiabank y otros** | La app los reconoce, y Claude escribe contigo el lector que falta |
+
+- Revisa cada 10 minutos y solo lee: no envía, marca ni borra correos.
+- Comprueba la firma de cada correo, para que nadie meta un gasto falso haciéndose pasar por tu banco.
+- Los **saldos** no vienen en los avisos: se los dices tú, hablando.
+
+## Háblale
+
+**No llenas formularios: le hablas.** Jala la gota del micrófono al medio de la pantalla y dile qué cambió, con tus palabras.
+
+<p align="center"><img src="docs/hablar.webp" alt="Un dedo arrastra la gota del micrófono al centro, la persona habla y la app muestra los cambios para confirmar" width="860"></p>
+
+| Dices | Hace |
+|---|---|
+| «En Yape me quedan 80» | Actualiza tu saldo |
+| «Ya pagué el alquiler» | Lo saca de lo que viene y lo resta de tu cuenta |
+| «El 20 pago 150 de dentista» | Lo agrega a tu plan |
+| «Lo de Rosa fue comida» | Clasifica esa compra |
+| «Gasté 12 soles en pasaje» | Lo anota como efectivo |
+
+Siempre te muestra qué entendió antes de guardar, y todo se puede deshacer. También sirve para explicar una compra rara: «me lo depositaron y yo lo mandé».
+
+Tu voz se pasa a texto en tu PC, sin internet; a Claude solo le llega la frase escrita. El micrófono se instala aparte (unos 850 MB): dile a Claude «quiero la voz». Sin eso, escribes la frase y funciona igual.
 
 ## Qué hace
 
 | | |
 |---|---|
+| 🎙️ **Te escucha** | Jalas la gota, hablas y ella hace los cambios |
 | 🔎 **Descubre tus bancos** | Mira en tu Gmail cuáles te escriben, si le das permiso |
-| 📥 **Trae tus compras** | Desde los avisos del banco, solas, cada 10 minutos |
+| 📥 **Junta tus compras** | BCP, Yape, Plin y Sip en una sola lista, desde tu Gmail |
 | 🏷️ **Las ordena** | Un toque por compra; lo que se repite se recuerda |
-| 🎙️ **Te escucha** | «En Yape me quedan 80 y el 20 pago 150 de dentista» |
 | 📈 **Te dice cuándo llegas** | 12 meses de plan con tu sueldo, tus deudas y tus metas |
 
 <p align="center"><img src="docs/plan.webp" alt="El plan de 12 meses en la computadora" width="860"></p>
@@ -67,10 +103,8 @@ Abre `claude` en la carpeta `mi-plata` y cuéntale qué pasó. Para traer mejora
 
 <p align="center"><img src="docs/diagrama.svg" alt="El correo del banco, los Excel y lo que anotas entran a tu PC; salen tu estado, tus gastos y tu plan" width="100%"></p>
 
-## Qué bancos lee solo
-BCP, Yape, Interbank (Plin) y la tarjeta Sip, desde los avisos que te mandan por correo. También los Excel de la web del BCP. Reconoce otros bancos peruanos; para leer sus compras, Claude puede escribir el lector contigo. Todo lo demás se anota a mano o hablando.
-
-Algunos bancos no avisan todo por correo: por ejemplo, un yapeo entre personas puede no llegar.
+### Qué bancos lee solo
+Los de [la tabla de arriba](#todo-parte-de-tu-gmail), y también los Excel que descargas de la web del BCP. Lo que ningún banco avisa, como el efectivo, lo anotas hablando o a mano.
 
 ## Qué sale de tu PC
 - **Al instalar:** lo que le cuentes a Claude en la conversación.
