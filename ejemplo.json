@@ -1,0 +1,18 @@
+{
+ "cuentas": [
+  {"nombre": "Sueldo BCP", "tipo": "cuenta", "banco": "BCP", "termina": ["1111"], "saldo": 1200.50, "excel": ["sueldo"]},
+  {"nombre": "Yape", "tipo": "cuenta", "banco": "Yape", "saldo": 80},
+  {"nombre": "Visa Interbank", "tipo": "credito", "banco": "Interbank", "termina": ["2222"]},
+  {"nombre": "Efectivo", "tipo": "cuenta", "saldo": 60}
+ ],
+ "principal": "Sueldo BCP",
+ "ingresos": [{"nombre": "Sueldo", "monto": 2000, "dia": 30}, {"nombre": "Gratificación", "monto": 2000, "dia": 15, "meses": [7, 12]}],
+ "fijos": [{"nombre": "Alquiler", "monto": 500, "dia": 5, "cat": "Ca"}, {"nombre": "Internet", "monto": 70, "dia": 12, "cat": "Ca"}],
+ "gasto": {"Co": 450, "Tr": 150, "Sa": 120, "Pe": 100},
+ "deudas": [{"nombre": "Visa Interbank", "monto": 640, "fecha": "2027-01-10"}, {"nombre": "Préstamo de una amiga", "monto": 300}],
+ "metas": {"colchon": 1000, "emergencia": 5000, "extra": 1500, "nombre": "Laptop"},
+ "objetivo": "Salir de deudas y ahorrar",
+ "sin": ["Pa", "Es"],
+ "correo": true,
+ "excel": false
+}

@@ -1,0 +1,54 @@
+# Solo datos inventados. Corre cuando cambia el código.
+name: Windows
+on:
+  push:
+    paths: ["app/**", "pruebas/**", "empezar.py", "ejemplo.json", ".github/**"]
+permissions:
+  contents: read
+jobs:
+  reglas:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: python pruebas/reglas.py
+      - name: Encender, reiniciar y apagar, en una carpeta con tilde y espacio
+        timeout-minutes: 2
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          $d = "$env:RUNNER_TEMP\José Pérez"; Copy-Item . "$d\mi plata" -Recurse; Set-Location "$d\mi plata"
+          $env:MIPLATA = "$d\Mi plata datos"; $env:MIPLATA_CASA = "$d\ajustes"
+          python empezar.py crea ejemplo.json
+          function Proceso { (Invoke-RestMethod http://127.0.0.1:8790/api/estado).proceso }
+          python empezar.py servicio; $b = Proceso
+          foreach ($i in 1..5) {
+            $a = $b; python empezar.py servicio; $b = Proceso
+            if ($a -eq $b) { throw "no reinició" }
+            if (Get-Process -Id $a -ErrorAction SilentlyContinue) { throw "la vieja sigue viva" }
+          }
+          (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run)."mi-plata"
+          $orden = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run)."mi-plata"
+          if ($orden -notmatch "José Pérez") { throw "se perdió la tilde" }
+          python empezar.py revisa
+          foreach ($x in "marca.svg", "app.js", "estilo.css") { (Invoke-WebRequest "http://127.0.0.1:8790/$x").Headers["Content-Type"] }
+          Stop-Process -Id $b -Force; Start-Sleep 1
+          # como lo hará Windows al iniciar sesión
+          Start-Process cmd -ArgumentList "/c `"start `"`" $orden`""; Start-Sleep 5
+          if ((python empezar.py revisa | Out-String) -notmatch '"app": "encendida"') { throw "la orden de inicio no la prende" }
+          python empezar.py quita-servicio
+          if ((python empezar.py revisa | Out-String) -notmatch '"app": "apagada"') { throw "no se apagó" }
+          if ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run)."mi-plata") { throw "quedó el inicio" }
+  pantalla:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: pip install -q playwright cryptography && python -m playwright install chromium
+      - run: python pruebas/pantalla.py todos

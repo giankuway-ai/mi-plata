@@ -1,0 +1,18 @@
+# Nada de nadie: los datos viven en ~/Mi plata y los ajustes en ~/.config/mi-plata
+__pycache__/
+*.csv
+*.xlsx
+*.pdf
+datos/
+pantalla/
+copias/
+Por cargar/
+respuestas*.json
+perfil.json
+herramientas.json
+tablero.json
+correo.json
+correos.json
+pin.json
+config.json
+.claude/settings.local.json
