@@ -7,9 +7,9 @@
 <img src="https://img.shields.io/badge/tus_datos-en_tu_PC-7fd9b0?labelColor=1a1f26" alt="Tus datos en tu PC">
 </p>
 
-<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/video.mp4">Ver el video</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
+<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
 
-<p align="center"><a href="docs/video.mp4"><img src="docs/demo.webp" alt="La app en un celular: saldos, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido). Todos los datos son inventados.</sub></p>
+<p align="center"><a href="docs/recorrido.webp"><img src="docs/demo.webp" alt="La app en un celular: saldos, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido), o <a href="docs/video.mp4?raw=true">descárgalo en MP4</a>. Todos los datos son inventados.</sub></p>
 
 ## Qué hace
 

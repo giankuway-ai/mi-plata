@@ -315,6 +315,8 @@ def largo(nav, d, U):
         ff.stdin.write(im.tobytes())
     ff.stdin.close()
     ff.wait()
+    # GitHub no reproduce MP4 dentro de la página; esta copia sí se mueve
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(DOCS / "video.mp4"), "-vf", "fps=12,scale=960:-1:flags=lanczos", "-c:v", "libwebp_anim", "-quality", "70", "-loop", "0", str(DOCS / "recorrido.webp")], check=True)
 
 
 def temas(nav, U):
