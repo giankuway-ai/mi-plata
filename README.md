@@ -1,6 +1,27 @@
-# Mi plata
+<p align="center"><img src="docs/portada.svg" alt="Mi plata: cuánto tienes, qué viene y cuándo llegas a tus metas. En tu propia PC." width="100%"></p>
 
-Tu plata en una app: cuánto tienes, qué viene y cuándo llegas a tus metas. Corre en tu PC y tus datos se quedan ahí.
+<p align="center">
+<a href="https://github.com/giankuway-ai/mi-plata/actions/workflows/windows.yml"><img src="https://github.com/giankuway-ai/mi-plata/actions/workflows/windows.yml/badge.svg" alt="Pruebas en Windows"></a>
+<img src="https://img.shields.io/badge/Python-3.10%2B-7fd9b0?labelColor=1a1f26" alt="Python 3.10 o más nuevo">
+<img src="https://img.shields.io/badge/dependencias-ninguna-7fd9b0?labelColor=1a1f26" alt="Sin dependencias">
+<img src="https://img.shields.io/badge/tus_datos-en_tu_PC-7fd9b0?labelColor=1a1f26" alt="Tus datos en tu PC">
+</p>
+
+<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/video.mp4">Ver el video</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
+
+<p align="center"><a href="docs/video.mp4"><img src="docs/demo.webp" alt="La app en un celular: saldos, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido). Todos los datos son inventados.</sub></p>
+
+## Qué hace
+
+| | |
+|---|---|
+| 🔎 **Descubre tus bancos** | Mira en tu Gmail cuáles te escriben, si le das permiso |
+| 📥 **Trae tus compras** | Desde los avisos del banco, solas, cada 10 minutos |
+| 🏷️ **Las ordena** | Un toque por compra; lo que se repite se recuerda |
+| 🎙️ **Te escucha** | «En Yape me quedan 80 y el 20 pago 150 de dentista» |
+| 📈 **Te dice cuándo llegas** | 12 meses de plan con tu sueldo, tus deudas y tus metas |
+
+<p align="center"><img src="docs/plan.webp" alt="El plan de 12 meses en la computadora" width="860"></p>
 
 ## Instalarla
 
@@ -42,6 +63,10 @@ La app se prende sola con tu PC. Para usarla en el celular, pídeselo a Claude e
 ### Si algo falla
 Abre `claude` en la carpeta `mi-plata` y cuéntale qué pasó. Para traer mejoras: `git pull` y después `python3 empezar.py servicio`.
 
+## Cómo funciona
+
+<p align="center"><img src="docs/diagrama.svg" alt="El correo del banco, los Excel y lo que anotas entran a tu PC; salen tu estado, tus gastos y tu plan" width="100%"></p>
+
 ## Qué bancos lee solo
 BCP, Yape, Interbank (Plin) y la tarjeta Sip, desde los avisos que te mandan por correo. También los Excel de la web del BCP. Reconoce otros bancos peruanos; para leer sus compras, Claude puede escribir el lector contigo. Todo lo demás se anota a mano o hablando.
 
@@ -52,6 +77,12 @@ Algunos bancos no avisan todo por correo: por ejemplo, un yapeo entre personas p
 - **Con «Hablar»:** la frase que dices y los nombres de tus cuentas y pagos. Nunca tus saldos guardados ni tus movimientos.
 - **Gmail:** la app entra a leer los avisos del banco. No envía, marca ni borra nada.
 - Nada más. Quien te pasó este repositorio no ve nada tuyo.
+
+## Elige tu tema
+
+<p align="center"><img src="docs/temas.webp" alt="Seis temas: grafito, cripto, Dubái, deportivo, helicóptero y oficina" width="100%"></p>
+
+Hay once, y también puedes usar tu propia foto.
 
 ## Dónde queda todo
 | Qué | Dónde |
