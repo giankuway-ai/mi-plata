@@ -7,7 +7,7 @@
 <img src="https://img.shields.io/badge/tus_datos-en_tu_PC-7fd9b0?labelColor=1a1f26" alt="Tus datos en tu PC">
 </p>
 
-<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#todo-parte-de-tu-gmail">Tus bancos juntos</a> · <a href="#háblale">Háblale</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
+<p align="center"><b><a href="#instalarla">Instalarla</a> · <a href="docs/recorrido.webp">Ver el video</a> · <a href="#todo-parte-de-tu-gmail">Tus bancos juntos</a> · <a href="#háblale">Háblale</a> · <a href="#a-qué-hora-y-dónde">Mapa</a> · <a href="#qué-sale-de-tu-pc">Tu privacidad</a></b></p>
 
 <p align="center"><a href="docs/recorrido.webp"><img src="docs/demo.webp" alt="La app en un celular: saldos, micrófono, lo que viene, gastos, plan y temas" width="860"></a><br><sub>Toca la animación para ver el recorrido completo (1 minuto, sin sonido), o <a href="docs/video.mp4?raw=true">descárgalo en MP4</a>. Todos los datos son inventados.</sub></p>
 
@@ -42,10 +42,23 @@ Tus bancos ya te avisan por correo cada vez que gastas. Mi plata lee esos avisos
 | «El 20 pago 150 de dentista» | Lo agrega a tu plan |
 | «Lo de Rosa fue comida» | Clasifica esa compra |
 | «Gasté 12 soles en pasaje» | Lo anota como efectivo |
+| «Pagué 12 en el Tambo con Yape» | Lo guarda en tu bitácora y lo une al aviso del banco cuando llega |
 
 Siempre te muestra qué entendió antes de guardar, y todo se puede deshacer. También sirve para explicar una compra rara: «me lo depositaron y yo lo mandé».
 
 Tu voz se pasa a texto en tu PC, sin internet; a Claude solo le llega la frase escrita. El micrófono se instala aparte (unos 850 MB): dile a Claude «quiero la voz». Sin eso, escribes la frase y funciona igual.
+
+## A qué hora y dónde
+
+Los avisos del banco traen la hora exacta, pero nunca el lugar. El lugar lo pones tú: al hablar, la app guarda dónde estás en ese momento, si le das permiso.
+
+<p align="center"><img src="docs/donde.webp" alt="Una cuadrícula con las compras por día y hora, y un mapa de Lima con los lugares donde se habló" width="860"></p>
+
+- **Horas:** qué días y a qué hora gastas más. Toca un cuadro para ver las compras.
+- **Bitácora:** «Estoy en el Tambo comprando agua» queda con hora y lugar, y se une sola al gasto.
+- **Mapa:** viene dentro de la app, con las calles de Lima. No pide nada a internet.
+
+El lugar viene **apagado**. Es un punto cada vez que hablas, no un rastreo: se guarda solo en tu PC, no va en las copias y se borra desde Ajustes.
 
 ## Qué hace
 
@@ -108,7 +121,8 @@ Los de [la tabla de arriba](#todo-parte-de-tu-gmail), y también los Excel que d
 
 ## Qué sale de tu PC
 - **Al instalar:** lo que le cuentes a Claude en la conversación.
-- **Con «Hablar»:** la frase que dices y los nombres de tus cuentas y pagos. Nunca tus saldos guardados ni tus movimientos.
+- **Con «Hablar»:** la frase que dices y los nombres de tus cuentas y pagos. Nunca tus saldos guardados, tus movimientos ni tu ubicación.
+- **Tu ubicación, si la activas:** la calcula tu celular con su propio servicio (el de Google o Apple), como en cualquier app. Mi plata solo la guarda en tu PC.
 - **Gmail:** la app entra a leer los avisos del banco. No envía, marca ni borra nada.
 - Nada más. Quien te pasó este repositorio no ve nada tuyo.
 
@@ -135,4 +149,6 @@ Borra `pin.json` en `.config/mi-plata` y reinicia: `python3 empezar.py servicio`
 `python3 empezar.py quita-servicio`, borra las dos carpetas de la tabla y revoca la contraseña en https://myaccount.google.com/apppasswords
 
 ## Estado
+Las calles del mapa son © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con licencia ODbL.
+
 Probada en Linux y, con pruebas automáticas, en Windows. En Mac debería funcionar, pero no se ha probado.

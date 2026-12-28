@@ -71,12 +71,17 @@ class Buzon:
         uids = self.i.uid("SEARCH", "X-GM-RAW", f'"{pide}"')[1][0].split()
         if not uids:
             return
+        faltan = {}
         for x in self.i.uid("FETCH", b",".join(uids), "(X-GM-MSGID)")[1]:
             m = re.search(rb"X-GM-MSGID (\d+).*?UID (\d+)", x) or None
             if m and m[1].decode() not in vistos:
-                r = self.i.uid("FETCH", m[2], "(BODY.PEEK[])")[1]
-                if r and isinstance(r[0], tuple):
-                    yield m[1].decode(), r[0][1]
+                faltan[m[2]] = m[1].decode()
+        todos = list(faltan)
+        for k in range(0, len(todos), 25):  # de a varios: uno por uno, cientos de avisos tardan minutos
+            for x in self.i.uid("FETCH", b",".join(todos[k:k + 25]), "(BODY.PEEK[])")[1]:
+                m = isinstance(x, tuple) and re.search(rb"UID (\d+)", x[0])
+                if m and m[1] in faltan:
+                    yield faltan.pop(m[1]), x[1]
 
     def busca(self, que, tope):
         """Los últimos `tope` correos que cumplen la búsqueda."""
@@ -99,9 +104,10 @@ def trae(datos, llave, buzon=Buzon, hoy=None):
     vistos, perdidos = datos.correos_leidos()
     inicio = datos.desde()
     # la primera vez (o si algo quedó sin leer) va desde el inicio; después bastan los últimos días
-    desde = inicio if perdidos or not vistos else max(inicio, ((hoy or date.today()) - timedelta(days=15)).isoformat())
+    faltan = datos.sin_hora()
+    desde = inicio if perdidos or faltan or not vistos else max(inicio, ((hoy or date.today()) - timedelta(days=15)).isoformat())
     with buzon(llave["cuenta"], llave["clave"]) as b:
-        llegan = [(i, abre(c, inicio)) for i, c in b.nuevos(vistos, desde)]
+        llegan = [(i, abre(c, inicio)) for i, c in b.nuevos(vistos.keys() - faltan, desde)]
     return datos.suma_correos(llegan)
 
 

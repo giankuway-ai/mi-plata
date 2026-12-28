@@ -13,6 +13,7 @@ sys.stdout.reconfigure(encoding="utf8")
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(RAIZ), str(RAIZ / "app")]
 import bancos
+import bitacora
 import correo
 import empezar
 import lectores
@@ -177,6 +178,26 @@ def prueba_dos_cuentas():
     assert d.suma_correos([("1", correo.abre(AVISOS["1"])), ("9", otra)]) == 1 and d.fuentes()["correo"]["sin_cuenta"] == ["BCP ·9999"]  # nunca adivina
     d.cambia_herramienta({"avisos": "BCP ·9999", "id": d.cuentas()[-1]["id"]})
     assert d.suma_correos([("9", otra)]) == 1
+
+
+def prueba_bitacora():
+    d, hoy = nuevo(), HOY.isoformat()
+    for t, h in (("- 01:42 PM", "13:42"), ("- 12:05 am", "00:05"), ("- 06:52 p. m.", "18:52"), ("a las 20:37", "20:37"), ("25:10", "")):
+        assert bitacora.hora(t) == h, t
+    dice = lambda *L: d.dicta({"texto": "x"}, entiende=lambda *_: (list(L), ""))["cambios"]
+    L = dice({"t": "gasto", "nombre": "agua", "monto": 25.5, "cat": "Co", "medio": "banco", "fecha": hoy, "lugar": "Tambo"}, {"t": "bitacora", "nombre": "cena", "fecha": DIA.isoformat(), "hora": "20:00"})
+    d.aplica_dicho(L, {"t": 0, "lugar": {"lat": -12.123456, "lon": -77.034567, "radio": 15}})
+    n = {x["que"]: x for x in d.todo()["bitacora"]}
+    assert (n["Agua"]["lat"], n["Agua"]["lon"], n["Agua"]["mov"]) == (-12.1235, -77.0346, "") and "lat" not in n["Cena"] and n["Cena"]["hora"] == "20:00"
+    a = correo.abre(correo_de(BCP, "Realizaste un consumo con tu Tarjeta de Débito BCP", f"Total del consumo S/ 25.50 Número de Tarjeta ****1111 Fecha y hora {F(HOY)} - 01:42 PM Empresa BODEGA PRUEBA Número de operación 1"))
+    assert a["hora"] == "13:42" and d.suma_correos([("1", a)]) == 1
+    v = next(x for m in d.todo()["meses"].values() for x in m["filas"] if x["id"] == correo.identidad("1"))
+    assert v["h"] == "13:42" and v["ideas"][0]["cat"] == "Co" and next(x["mov"] for x in d.todo()["bitacora"] if x["que"] == "Agua") == v["id"]
+    d.borra_bitacora({"lugares": True})
+    assert '"lat"' not in (d.csv / "bitacora.json").read_text(encoding="utf8") and bitacora.punto({"lat": 99, "lon": 0}) is None
+    f = d.csv / "correos.json"
+    f.write_text(f.read_text(encoding="utf8").replace('"hora": "13:42",\n', ""), encoding="utf8")
+    assert d.sin_hora() == {"1"} and d.suma_correos([("1", a)]) == 0 and not d.sin_hora()
 
 
 class Buzon:

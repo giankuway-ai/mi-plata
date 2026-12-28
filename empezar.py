@@ -155,7 +155,7 @@ def crea(r, raiz=None, rehacer=False, hoy=None):
     P, L, propias, ajenas = comprueba(r)
     if ya:
         copia = raiz / "copias" / f"antes-de-rehacer-{time.strftime('%Y%m%d-%H%M%S')}"
-        shutil.copytree(datos, copia / "datos")
+        shutil.copytree(datos, copia / "datos", ignore=shutil.ignore_patterns("bitacora.json"))
         shutil.copytree(pantalla, copia / "pantalla")
         viejas = {x["nombre"].lower(): x for x in perfil.lee(datos, "herramientas.json").get("lista", [])}
         for c in L:  # el mismo nombre es la misma cuenta: sus movimientos siguen siendo suyos

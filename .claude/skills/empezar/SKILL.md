@@ -75,6 +75,7 @@ Revisa el resultado con ella: cuánto tiene y con cuánto termina el próximo me
 ### 6. Lo opcional, una cosa a la vez y solo si la quiere
 - **Celular:** Tailscale en la PC y el celular con **su propia** cuenta. En la PC: `tailscale serve --bg http://127.0.0.1:8790` (si ya usa Tailscale para otra cosa, mira antes `tailscale serve status` y elige otro puerto con `--https=8444`). Después `python3 empezar.py celular su-pc.algo.ts.net`, `python3 empezar.py servicio`, y abrir esa dirección en el celular. Nunca uses `funnel`: la dejaría abierta a internet.
 - **Voz:** `python3 empezar.py voz` (850 MB; necesita ffmpeg). Sin esto, «Hablar» funciona escribiendo.
+- **Lugar:** al hablar puede guardar dónde está (Ajustes > Bitácora). Viene apagado: cuéntale que existe, pero no lo actives por ella. El mapa solo trae calles de Lima; para otra ciudad, `docs/mapa.py` explica cómo armar otro.
 
 ### 7. Un banco que falta
 Si usa un banco con `lee: false`, ofrécele escribir el lector. Dile antes: «Voy a ver 3 avisos de ese banco. Los números salen tapados, pero los nombres de personas y tiendas sí se ven». Si acepta: `python3 app/correo.py muestra NOMBRE`, y sigue `app/lectores/__init__.py`:

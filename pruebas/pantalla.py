@@ -72,7 +72,7 @@ with sync_playwright() as p:
                 g.fill("#pin", "246810")
             g.wait_for_selector(".hero")
             raro, ancho = [], []
-            for v in ("hoy", "gastos", "plan", "anotar", "datos", "viene", "revisar", "futuro", "cuentas", "ajustes"):
+            for v in ("hoy", "gastos", "plan", "anotar", "datos", "viene", "revisar", "futuro", "cuentas", "ajustes", "cuando"):
                 g.evaluate("v => sigue(v)", v)
                 g.wait_for_timeout(120)
                 t = g.inner_text("#v") + g.inner_html("#v")

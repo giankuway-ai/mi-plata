@@ -30,6 +30,7 @@ import aclara  # noqa: E402
 import cargar_excel  # noqa: E402
 import construir  # noqa: E402
 import bancos  # noqa: E402
+import bitacora  # noqa: E402
 import correo  # noqa: E402
 import huella  # noqa: E402
 import perfil  # noqa: E402
@@ -322,11 +323,19 @@ class Datos:
             return [{"t": t, "nombre": n, "monto": m, "cuenta": x["id"] if x else "", "entra": True, "que": n, "como": f"Entró: {sol(m)}"}]
         if t == "gasto":
             if c.get("medio") == "banco":
-                raise Mal(f"Lo que pagas con tu banco o billetera llega solo. No anoté {sol(monto(c['monto']))} para no repetirlo.")
+                return self.comprueba(c | {"t": "bitacora"})  # llega solo por correo: se anota en la bitácora y se unen
             m, n, f = monto(c["monto"]), nombre(c.get("nombre")), date.fromisoformat(c.get("fecha") or date.today().isoformat())
             if c.get("cat") not in ELEGIBLES - {"NO"} or c.get("medio") not in MEDIOS or not date.today() - timedelta(days=400) <= f <= date.today():
                 raise Mal(f"No supe cómo anotar «{n}».")
-            return [{"t": t, "nombre": n, "monto": m, "cat": c["cat"], "fecha": f.isoformat(), "medio": c["medio"], "uid": str(c.get("uid") or secrets.token_hex(8)), "que": n, "como": f"Gasto de {sol(m)}, el {self.corta(f.isoformat())}, con {MEDIOS[c['medio']]}"}]
+            return [{"t": t, "nombre": n, "monto": m, "cat": c["cat"], "fecha": f.isoformat(), "medio": c["medio"], "uid": str(c.get("uid") or secrets.token_hex(8)), **self.cuando(c, f), "que": n, "como": f"Gasto de {sol(m)}, el {self.corta(f.isoformat())}, con {MEDIOS[c['medio']]}"}]
+        if t == "bitacora":
+            n, f = nombre(c.get("nombre") or c.get("lugar")), date.fromisoformat(c.get("fecha") or date.today().isoformat())
+            m, k = monto(c["monto"]) if c.get("monto") else None, self.cuando(c, f)
+            if not date.today() - timedelta(days=400) <= f <= date.today():
+                raise Mal(f"No supe cuándo fue «{n}».")
+            dia = "Ahora" if k["ahora"] else ("Hoy" if f == date.today() else f"El {self.corta(f.isoformat())}") + (f", {k['hora']}" if k["hora"] else "")
+            return [{"t": t, "nombre": n, "monto": m, "cat": c["cat"] if c.get("cat") in ELEGIBLES - {"NO"} else "", "fecha": f.isoformat(), **k, "que": n,
+                     "como": f"Bitácora: {dia[0].lower() + dia[1:]}{f', {sol(m)}' if m else ''}. Se une solo al gasto que avise el banco"}]
         if t == "categoria":
             if c.get("cat") not in ELEGIBLES:
                 raise Mal("No supe en qué categoría va.")
@@ -351,6 +360,12 @@ class Datos:
         raise Mal("Una parte no la entendí.")
 
     @staticmethod
+    def cuando(c, f):
+        """Si fue ahora mismo (entonces valen la hora y el lugar en que hablaste) o a otra hora, con el sitio que nombraste."""
+        h = bitacora.hora(str(c.get("hora") or ""))
+        return {"ahora": f == date.today() and not h and c.get("ahora") is not False, "hora": h, "lugar": construir.limpio(str(c.get("lugar") or ""))[:60]}
+
+    @staticmethod
     def corta(f):
         return f"{int(f[8:10])} {'ene feb mar abr may jun jul ago sep oct nov dic'.split()[int(f[5:7]) - 1]}"
 
@@ -358,7 +373,29 @@ class Datos:
     def deudas_de(T, x):
         return [v for v in T["viene"] if v.get("deuda") and x.get("debe") and x["debe"] in v["nombre"]]
 
-    def aplica_dicho(self, L):
+    def en_bitacora(self, L, m):
+        """Las notas nuevas. Un gasto que ya se anota aparte solo entra si fue ahora: su nota guarda la hora y el lugar."""
+        t, donde = bitacora.momento(m)
+        N = self.nota("bitacora.json").get("notas", [])
+        for c in L:
+            if c["t"] != "bitacora" and not c["ahora"]:
+                continue
+            N.append({"id": secrets.token_hex(6), "fecha": f"{t:%Y-%m-%d}" if c["ahora"] else c["fecha"], "hora": f"{t:%H:%M}" if c["ahora"] else c["hora"], "que": c["nombre"], "monto": c["monto"], "cat": c["cat"], "lugar": c["lugar"]}
+                     | (donde if donde and c["ahora"] else {}) | ({"uid": c["uid"]} if c["t"] == "gasto" else {}))
+        return {"bitacora.json": self.json({"notas": N})}
+
+    def borra_bitacora(self, p):
+        """Una nota, o solo los lugares de todas. No pasa por «Deshacer»: lo borrado no queda en ninguna parte."""
+        with self.candado:
+            N = self.nota("bitacora.json").get("notas", [])
+            if p.get("lugares"):
+                N = [{k: v for k, v in n.items() if k not in ("lat", "lon", "radio")} for n in N]
+            else:
+                N = [n for n in N if n["id"] != p["id"]]
+            escribe(self.csv / "bitacora.json", self.json({"notas": N}))
+            self.cambios = [c for c in self.cambios if "bitacora.json" not in c[1]]
+
+    def aplica_dicho(self, L, m=None):
         """Todo o nada, y se deshace de una vez."""
         if not isinstance(L, list) or not 1 <= len(L) <= 20:
             raise Mal("No hay cambios que guardar.")
@@ -432,9 +469,11 @@ class Datos:
             # el plan mes a mes parte de lo que tienes: así sigue cerrando igual que «Lo que viene»
             P[mes]["inicia"] = round(P[mes]["inicia"] + total() - antes - plan, 2)
             C["al"] = self.corta(min(C["fechas"].get(y[0], hoy) for y in C["propias"]) if C["propias"] else hoy)
-            pasos = [lambda: self.cambia({"../pantalla/tablero.json": json.dumps(T, ensure_ascii=False, indent=1) + "\n", "herramientas.json": self.json(d)}, "lo que dictaste")] if any(c["t"] not in ("gasto", "categoria") for c in L) else []
+            pasos = [lambda: self.cambia({"../pantalla/tablero.json": json.dumps(T, ensure_ascii=False, indent=1) + "\n", "herramientas.json": self.json(d)}, "lo que dictaste")] if any(c["t"] not in ("gasto", "categoria", "bitacora") for c in L) else []
             pasos += [lambda c=c: self.anota({"uid": c["uid"], "cat": c["cat"], "con": c["medio"], "monto": c["monto"], "fecha": c["fecha"], "nombre": c["nombre"]}) for c in L if c["t"] == "gasto"]
             pasos += [lambda c=c: self.clasifica({"id": c["id"], "cat": c["cat"]} | ({"siempre": True} if c["siempre"] else {})) for c in L if c["t"] == "categoria"]
+            if any(c["t"] == "bitacora" or c["t"] == "gasto" and c["ahora"] for c in L):
+                pasos.append(lambda: self.cambia(self.en_bitacora([c for c in L if c["t"] in ("bitacora", "gasto")], m), "bitácora"))
             viejos, juntos = self.cambios, []
             try:
                 for f in pasos:
@@ -495,7 +534,28 @@ class Datos:
                 salen[mes] = {"clasificado": d["clasificado"], "nota": d["nota"], "filas": [self.fila(r, nombres) for r in filas[mes]],
                               "no": [self.fila(r | {"cat": "NO", "marca": ""}, nombres) for r in fuera if r["fecha"][:7] == mes and r["correccion"] and r["monto"] > 0]}
             self.sospecha(filas, salen)
-            return {"tablero": tablero, "meses": salen, "herramientas": self.herramientas(construir.cargar_movimientos(self.csv), self.lee("manuales.csv")[0]), "mapa": self.mapa(tablero, filas)}
+            notas = self.con_hora(filas, salen)
+            return {"tablero": tablero, "meses": salen, "herramientas": self.herramientas(construir.cargar_movimientos(self.csv), self.lee("manuales.csv")[0]), "mapa": self.mapa(tablero, filas), "bitacora": notas}
+
+    def con_hora(self, filas, salen):
+        """Pone en cada gasto su hora (`h`: la del aviso del banco o la de tu nota) y devuelve las notas con el gasto al que se unieron."""
+        mano = {f["nota"]: f"manual-{i}" for i, f in enumerate(self.lee("manuales.csv")[0], 2)}
+        horas = {mano.get(v["mov"][5:], "") if v["mov"].startswith("mano:") else v["mov"]: v["hora"] for v in self.correos_vistos().values() if v.get("mov") and v.get("hora")}
+        notas = self.nota("bitacora.json").get("notas", [])
+        G = [{"id": r["id"], "fecha": r["fecha"], "hora": horas.get(r["id"], ""), "monto": float(r["bruto"])} for f in filas.values() for r in f if r["origen"] == "banco" and r["monto"] > 0]
+        van = bitacora.cruza([n for n in notas if not n.get("uid")], G)
+        van |= {n["id"]: i for n in notas if n.get("uid") for t, i in mano.items() if n["uid"] in t}
+        de = {van[n["id"]]: n for n in notas if n["id"] in van}
+        for mes in salen.values():
+            for x in mes["filas"] + mes["no"]:
+                n = de.get(x["id"])
+                if h := horas.get(x["id"]) or (n or {}).get("hora"):
+                    x["h"] = h
+                if n:
+                    x["b"] = n["id"]
+                    if n["cat"] and x["c"] == "SC":
+                        x["ideas"] = [{"cat": n["cat"], "t": "", "por": f"lo dijiste a las {n['hora']}" if n["hora"] else "lo dijiste al hablar"}, *x.get("ideas", [])]
+        return [n | {"mov": van.get(n["id"], "")} for n in sorted(notas, key=lambda n: (n["fecha"], n["hora"]), reverse=True)]
 
     def ingesta(self, fuente, desde, hasta, nuevos, quitados=0):
         """El registro de cargas con una línea más."""
@@ -566,7 +626,7 @@ class Datos:
         if not self.historial or d.exists():
             return
         try:
-            shutil.copytree(self.csv, d / "datos")
+            shutil.copytree(self.csv, d / "datos", ignore=shutil.ignore_patterns("bitacora.json"))  # lo que borras de tu bitácora no queda en ninguna copia
             shutil.copytree(self.pantalla, d / "pantalla")
             for v in sorted(d.parent.glob("20??-??-??"))[:-14]:
                 shutil.rmtree(v)
@@ -679,6 +739,10 @@ class Datos:
         quedan = {k: x for k, x in v.items() if (x["mov"] in hay if x["r"] == "nuevo" else not perfil.ubica(x, C) if x["r"] == "sin cuenta" else True)}
         return quedan, len(v) - len(quedan)
 
+    def sin_hora(self):
+        """Avisos leídos antes de que la app guardara la hora: se leen una vez más."""
+        return {k for k, x in self.correos_leidos()[0].items() if x.get("mov") and "hora" not in x}
+
     @staticmethod
     def json(d):
         return json.dumps(d, ensure_ascii=False, indent=0, sort_keys=True) + "\n"
@@ -726,9 +790,11 @@ class Datos:
             vistos, curso = self.correos_leidos()[0], self.lee("en_curso.csv")[0]
             movs = self.lee("movimientos.csv")[0] + curso
             usados, tc, entran, dia = {v.get("mov") for v in vistos.values()}, cargar_excel.cambio(self.csv), 0, date.fromisoformat
-            negado, C = self.negados(), self.cuentas()
+            negado, C, antes = self.negados(), self.cuentas(), set(vistos)
             for i, g in sorted(llegan, key=lambda x: (x[1]["fecha"] if isinstance(x[1], dict) else "", x[0])):
                 if i in vistos:
+                    if isinstance(g, dict) and vistos[i].get("mov"):
+                        vistos[i]["hora"] = g.get("hora", "")
                     continue
                 if not isinstance(g, dict):
                     vistos[i] = {"r": g}
@@ -752,10 +818,11 @@ class Datos:
                     f = cargar_excel.fila(correo.identidad(i), g["fecha"], g["cuenta"], g["desc"], g["monto"], g["moneda"], tc)
                     curso.append(f)
                     vistos[i], entran = {"mov": f["id"], "r": "nuevo"}, entran + 1
+                vistos[i]["hora"] = g.get("hora", "")
                 usados.add(vistos[i]["mov"])
             if llegan:
                 cambia = {"en_curso.csv": texto_csv(cargar_excel.ordena(curso), cargar_excel.CAMPOS), "correos.json": self.json(vistos)}
-                dias = [g["fecha"] for _, g in llegan if isinstance(g, dict)]
+                dias = [g["fecha"] for i, g in llegan if isinstance(g, dict) and i not in antes]
                 if dias:
                     cambia["ingestas.csv"] = self.ingesta("Avisos por correo", min(dias), max(dias), entran)
                 self.aplica(cambia, f"{entran} gastos por correo")
@@ -1054,7 +1121,7 @@ def crea_servidor(datos, llave, puerto, direccion=""):
                     return self.responde(200, datos.dicta(p))
                 if self.path == "/api/explicar":
                     return self.responde(200, datos.explica(p))
-                hace = {"/api/clasificar": lambda: datos.clasifica(p), "/api/anotar": lambda: datos.anota(p), "/api/deshacer": datos.deshace, "/api/revision": datos.marca_revision, "/api/aplica": lambda: datos.aplica_dicho(p["cambios"]), "/api/herramienta": lambda: datos.cambia_herramienta(p)}.get(self.path)
+                hace = {"/api/clasificar": lambda: datos.clasifica(p), "/api/anotar": lambda: datos.anota(p), "/api/deshacer": datos.deshace, "/api/revision": datos.marca_revision, "/api/aplica": lambda: datos.aplica_dicho(p["cambios"], p.get("momento")), "/api/bitacora": lambda: datos.borra_bitacora(p), "/api/herramienta": lambda: datos.cambia_herramienta(p)}.get(self.path)
                 if not hace:
                     return self.responde(404, {})
                 hace()

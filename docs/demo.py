@@ -52,6 +52,15 @@ def persona():
         w = csv.writer(f)
         w.writerow(empezar.MOVS.split(","))
         w.writerows((f"demo{i}", x[0].isoformat(), x[1], x[2], f"-{x[3]:.2f}", "PEN", f"-{x[3]:.2f}", "en_curso") for i, x in enumerate(sorted(M, key=lambda x: x[0])))
+    # horas y lugares inventados: sitios conocidos de Lima, ninguno de una persona real
+    B, V = [], {}
+    for i, x in enumerate(sorted(M, key=lambda x: x[0])):
+        h = r.choices((8, 13, 16, 19, 21), (3, 6, 2, 8, 3) if x[0].weekday() > 3 else (4, 7, 2, 4, 1))[0] + r.randint(0, 1)
+        V[f"c{i}"] = {"r": "ya estaba", "mov": f"demo{i}", "hora": f"{h:02}:{r.randint(0, 59):02}"}
+    for i, (que, cat, lugar, la, lo) in enumerate((("Almuerzo con el equipo", "Co", "San Isidro", -12.0975, -77.0365), ("Agua y galletas", "Co", "Parque Kennedy", -12.1219, -77.0299), ("Cine", "Sa", "Larcomar", -12.1320, -77.0305), ("Café", "Co", "Barranco", -12.1492, -77.0218), ("Pasaje", "Tr", "Estación Central", -12.0573, -77.0361), ("Zapatillas", "Pe", "Jockey Plaza", -12.0864, -76.9766), ("Helado", "Sa", "Magdalena", -12.0925, -77.0720))):
+        B.append({"id": f"b{i}", "fecha": (HOY - timedelta(days=i)).isoformat(), "hora": f"{13 + i % 7}:{12 + i * 5}", "que": que, "monto": 9.5 + i * 6, "cat": cat, "lugar": lugar, "lat": la, "lon": lo, "radio": 15, "uid": f"x{i}"})
+    servidor.escribe(d.csv / "correos.json", servidor.json.dumps(V))
+    servidor.escribe(d.csv / "bitacora.json", servidor.json.dumps({"notas": B}))
     T = d.tablero()
     ms = sorted({x[0].isoformat()[:7] for x in M})
     T["ingresos"] = {m: [["Sueldo", 2600]] for m in ms}
@@ -274,6 +283,23 @@ def con_voz(nav, U):
     L[0].save(DOCS / "hablar.webp", save_all=True, append_images=L[1:], duration=62, loop=0, quality=74, method=4)
 
 
+def donde(nav, U):
+    g = entra(nav, U, {"width": 1160, "height": 760}, 2)
+    g.evaluate("sigue('cuando')")
+    g.wait_for_timeout(900)
+    g.evaluate("franja = [4, 6]; $('horas').innerHTML = horas()")
+    g.wait_for_timeout(300)
+    A = Image.open(io.BytesIO(g.locator(".hor").screenshot())).convert("RGB")
+    B = Image.open(io.BytesIO(g.locator(".map").screenshot())).convert("RGB")
+    h = 760
+    A, B = (x.resize((round(x.width * h / x.height), h), Image.LANCZOS) for x in (A, B))
+    q = Image.new("RGB", (A.width + B.width + 140, h + 100), "#1a1e26")
+    q.paste(A, (50, 50))
+    q.paste(B, (A.width + 90, 50))
+    q.thumbnail((1720, 1720), Image.LANCZOS)
+    q.save(DOCS / "donde.webp", quality=84, method=6)
+
+
 def tarjeta(z, titulo, texto, seg, fps):
     e = lambda v: round(v * z)
     W, H, T1, T2 = e(860), e(560), letra(e(60), 700), letra(e(23), 400)
@@ -407,5 +433,6 @@ if __name__ == "__main__":
         if "fotos" in que:
             temas(nav, U)
             compu(nav, U)
+            donde(nav, U)
         if "largo" in que:
             largo(nav, d, U)
